@@ -19,7 +19,7 @@ Thank you to [0Bu](https://github.com/0Bu) and everyone who contributes to [tesl
 | --- | --- |
 | Ethernet and PoE | DHCP and 100 Mbit/s full duplex, including a PoE-only cold start. A brief link drop during startup recovered automatically. |
 | Local updates | Signed uploads over Ethernet worked, including a return from a diagnostic build. The gateway retained its key identity. |
-| Project update channels | The spare board requested the correct Release and Development URLs. A paired board installed 1.6.17-dev.1 over Ethernet. The 1.6.17 Release binary has not yet been installed in our hardware tests. Older builds may point to a previous repository or offer generic upstream firmware. |
+| Project update channels | The spare board requested the correct Release and Development URLs. A paired board installed 1.6.17-dev.1 over Ethernet. The same board then updated to Release 1.6.17 through the web UI and retained its pairing. Older builds may point to a previous repository or offer generic upstream firmware. |
 | Vehicle telemetry | A paired board retained its key and reconnected over BLE after Development OTA. State of charge through charging completion and vehicle sleep still need testing. |
 
 See the [test record](docs/STATUS.md) and [build measurements](docs/BUILD_ESP32.md).

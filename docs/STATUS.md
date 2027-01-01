@@ -12,7 +12,7 @@ The [bench record](BUILD_ESP32.md) covers ESP32-POE-ISO-EA-IND Rev.O, 4 MiB flas
 
 - Measure memory and link stability under concurrent Ethernet and paired BLE traffic. The initial board build exceeded the generic ESP32 size budget.
 - Test local HTTPS, authentication, key protection, USB recovery, interrupted updates and rejection of incorrect boards and signatures. See [acceptance tests](FEASIBILITY.md).
-- Repeat the [network OTA test](OTA.md) with a future Release package.
+- Test [network OTA](OTA.md) interruption and rollback on a spare board.
 
 ## Initial review — 2026-12-30
 
@@ -110,4 +110,8 @@ The owner approved publication only. The Release workflow changed the version st
 | Signed OTA app (1,708,032 bytes) | `5f1194398d52a3fd33622821b55490624a546f295932ac0487c457c17fe53541` |
 | ELF | `811ae6dc975778693603390520d29cea599f6f40e6f7db2691b1dc90b517954c` |
 
-No device was updated during publication. The Development hardware result above does not cover this Release image. Verify installation, return to stable, BLE connectivity and settings separately.
+No device was updated during publication.
+
+### Post-publication verification
+
+The owner installed 1.6.17 from 1.6.17-dev.1 via the web UI. A subsequent read-only check on the same board confirmed the exact Release ELF above, idle OTA state, `stable` verification and Release selected. Ethernet reported 100 Mbit/s full duplex, the web page responded and BLE was connected. Vehicle identity, pairing and key fingerprint matched the pre-migration record. The installation itself was not timed. Charging telemetry and long-term stability remain open.

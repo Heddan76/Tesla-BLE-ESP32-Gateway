@@ -1,0 +1,17 @@
+{
+  "board": "olimex-esp32-poe-iso-ea-ind-rev-o",
+  "version": "1.6.17-dev.1",
+  "builds": [
+    {
+      "parts": [
+        {
+          "path": "olimex-rev-o.bin",
+          "offset": 131072,
+          "size": 1708032,
+          "sha256": "47cc86e191fb29b922ed09731a7a8158b3dc505fcbc1e90f531c01cf94ad1d97",
+          "elf_sha256": "8951aa350a5cd98153d103a6f3c3f4b402c8de7837542434fe83008b5d242a5c"
+        }
+      ]
+    }
+  ]
+}

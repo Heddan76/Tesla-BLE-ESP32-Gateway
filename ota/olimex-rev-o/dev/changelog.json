@@ -1,0 +1,4 @@
+{
+  "version": "1.6.17-dev.1",
+  "changelog": "Experimental Olimex Rev.O only. Use an isolated trusted LAN. Based on tesla-key-esp32 v1.6.17 by 0Bu and contributors, modified 2027-01-01 for Ethernet and OTA. Includes upstream MQTT and syslog changes. AGPL-3.0. Source, patch, build instructions, licenses and notices: https://github.com/Heddan76/Tesla-BLE-ESP32-Gateway/tree/5b226bb089a86b1cebe3d309a4738f4b690212d5 (see docs/SOURCES.md)."
+}

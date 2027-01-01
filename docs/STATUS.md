@@ -1,88 +1,83 @@
-# Teststatus den 1 januari 2027
+# Test status — 2027-01-01
 
-## Underlag från testkortet
+## Scope
 
-[Protokollet](BUILD_ESP32.md) gäller ESP32-POE-ISO-EA-IND Rev.O med 4 MiB flash och ESP32-D0WD-V3 revision 3.1. Den första byggjämförelsen gäller version 1.5.0. Senaste dokumenterade OTA-prov gäller **Olimex-bygget av 1.6.16**.
+The [bench record](BUILD_ESP32.md) covers ESP32-POE-ISO-EA-IND Rev.O, 4 MiB flash and ESP32-D0WD-V3 revision 3.1. Initial comparisons used 1.5.0. The latest local OTA test used **Olimex 1.6.16**.
 
-- Ethernet fick en adress via DHCP. HTTP svarade under BLE-skanning och efter kallstart med enbart PoE.
-- Efter lokal, testsignerad OTA över Ethernet gick uppstartskontrollen från `pending_verify` till `stable`. Nyckelidentiteten fanns kvar. Bilen var inte parkopplad under detta prov.
-- Versionsnumret identifierar inte kortprofilen. En erbjuden uppdatering från originalprojektet bekräftar inte att Ethernet stöds.
+- Ethernet acquired DHCP. HTTP responded during BLE scanning and after a PoE-only cold start.
+- Local signed uploads reached `stable` from `pending_verify` with the same key identity. No vehicle was paired.
+- Several builds report 1.6.16. Check the ELF hash and board profile. An upstream update offer does not establish Ethernet compatibility.
 
-## Inledande dokumentationsgranskning den 30 december 2026
+## Open work before a stable release
 
-Patchen gick att applicera utan konflikt på [originalkoden för 1.6.16](https://github.com/0Bu/tesla-key-esp32/tree/62500d3630760277e1189bfa479925e70b81193a). Både Ethernet- och portaltestet i `test/test_eth_startup_cleanup.py` passerade på värddatorn. Dessa tester använder modeller av SDK och klocka. Inga nya kortbyggen eller hårdvaruprov gjordes vid dokumentationsgranskningen.
+- Measure memory and link stability under concurrent Ethernet and paired BLE traffic. The initial board build exceeded the generic ESP32 size budget.
+- Test local HTTPS, authentication, key protection, USB recovery, interrupted updates and rejection of incorrect boards and signatures. See [acceptance tests](FEASIBILITY.md).
+- Verify download, installation, reboot and running ELF identity through the [network OTA source](OTA.md).
 
-## Kvar före stabil utgåva
+## Initial review — 2026-12-30
 
-- Mät minnesmarginal och länkstabilitet under samtidig BLE-trafik med parkopplad bil och Ethernet. Den tidiga byggjämförelsen överskred originalprojektets storleksbudget för generisk ESP32.
-- Verifiera åtkomstskydd, nyckelskydd, återställning via USB och avbruten OTA enligt [acceptanstesterna](FEASIBILITY.md). Kontrollera att fel kortprofil och fel signatur avvisas.
-- Verifiera hämtning och installation via den nya [OTA-källan](OTA.md) på reservkortet, inklusive omstart och kontroll av installerad ELF-identitet.
+The patch applied cleanly to [upstream 1.6.16](https://github.com/0Bu/tesla-key-esp32/tree/62500d3630760277e1189bfa479925e70b81193a). Both Ethernet and portal tests in `test/test_eth_startup_cleanup.py` passed using host models of SDK behavior and time. This review involved no new hardware tests or board builds.
 
-## Ny OTA-källa den 1 januari 2027
+## Project OTA source — 2027-01-01
 
-Värdtester har kontrollerat val av Release och Development, nekade PR-versioner och avvisning av felaktiga manifest. Paketeringen har provats med syntetiska data, tillfällig testnyckel, fel kanal och skadad fil. Reservkortet har därefter provat nätkontrollen enligt nedan. Det tidigare lokala OTA-provet gäller en annan uppdateringsväg.
+Host tests covered Release and Development selection, PR rejection and malformed manifests. Package tests used synthetic data, a temporary key, a mismatched channel and a corrupted file. Local upload and online update checks follow separate paths.
 
-### Byggverifiering
+### Original project archive, run 7
 
-I det privata arkivets byggkörning 7 byggdes både referensen och Olimex-profilen. Båda använder samma partitionstabell. Byggloggen bekräftade `CONFIG_TESLA_ETH_OLIMEX_REV_O=y` och `CONFIG_ETH_USE_ESP32_EMAC=y`.
+The reference and Olimex builds used the same partition layout. Logs confirmed `CONFIG_TESLA_ETH_OLIMEX_REV_O=y` and `CONFIG_ETH_USE_ESP32_EMAC=y`.
 
-| Kontroll | Resultat |
+| Check | Result |
 | --- | --- |
-| Osignerad referensapp | 1 638 400 byte |
-| Osignerad Olimex-app | 1 703 936 byte av 2 031 616 byte per OTA-partition |
-| SHA-256 för osignerad Olimex-app | `9eadbe463696b458f3ee411ff39c6d18a936a5b94813561c12165c6de44bf8af` |
-| Adresser i hämtad Olimex-app | Manifest och app för båda projektkanalerna på GitHub. Originalets OTA-värd saknades. |
+| Unsigned reference | 1,638,400 bytes |
+| Unsigned Olimex | 1,703,936 of 2,031,616 bytes per OTA slot |
+| Unsigned Olimex SHA-256 | `9eadbe463696b458f3ee411ff39c6d18a936a5b94813561c12165c6de44bf8af` |
+| Compiled endpoints | Both project channels included manifest and app URLs. The upstream OTA host was absent. |
 
-Testbygget rapporterar fortfarande 1.6.16. Det är ett jämförelsebygge och ska inte publiceras som en ny signerad utgåva. Signering ändrar filstorlek och kontrollsumma. Se [övergång och återställning](OTA.md).
+This comparison build reports 1.6.16. Do not publish it as a new release. Signing changes size and checksum. See [migration and recovery](OTA.md).
 
+### Spare Rev.O board
 
-### Reservkort Rev.O – första start och kontroll av Release
+The signed run 7 app booted with 1.6.16, matching ELF and `stable`. DHCP, 100 Mbit/s full duplex and BLE scanning worked without pairing. Two Release checks used the project address with no observed upstream request. Both returned HTTP 404 while the repository was private and main lacked a manifest.
 
-Enligt det lokala testprotokollet startade reservkortet med den signerade appen från körning 7. Versionen var 1.6.16, hela ELF-hashen matchade och uppstartskontrollen visade `stable`. DHCP och 100 Mbit/s full duplex fungerade. BLE-skanning var aktiv utan parkopplad bil.
+The link dropped briefly during startup and recovered after about two seconds. Repeat PoE-only cold starts and record warnings and their timing relative to Ethernet and BLE before deployment.
 
-Två kontroller använde projektets egen Release-adress. Inget anrop till originalprojektets kanal observerades. Båda fick HTTP 404. Vid provet var repot privat och manifestet saknades på `main`. Adressvalet är verifierat. Hämtning av ett giltigt manifest, nedladdning av firmware och uppstart efter nätuppdatering återstår.
+### Startup warnings
 
-Länken gick tillfälligt ned vid start och återkom efter cirka två sekunder. En intermittent klockvarning kvarstår. Upprepa kallstart med enbart PoE och dokumentera exakt varning, tidpunkt och eventuell påverkan på Ethernet samt BLE före driftbeslut.
+- **USB and crystal.** Esptool warned before first flash. The warning appeared on three of five connections at 115200 baud and none of three at 57600. The estimate varied with UART settings. The crystal was not measured independently. The link also dropped without the warning.
+- **Ethernet.** Two serial logs showed a link-down event 6.000 s after first link and 1.470 s after `phy_init`. Link-up followed 2.000 s later. `ETH_DEFAULT_CONFIG` uses a [2,000 ms polling interval in ESP-IDF 6.1.1](https://github.com/espressif/esp-idf/blob/v6.1.1/components/esp_eth/include/esp_eth_driver.h). These are detection times.
+- **Independent observation.** A switch port whose events coincided with board DHCP traffic reported three drops starting 4.59–4.64 s after initial link and lasting 1.69 s on the switch's monotonic clock. A physical interruption is likely. Radio initialization remains a hypothesis.
 
-### Uppföljning av startvarningar
+### Known startup issue — A/B test
 
-- **USB och kristall.** esptool varnade redan före första flashningen. Vid 115200 baud gav tre av fem anslutningar en varning och vid 57600 gav ingen av tre anslutningar en varning. Uppskattningen varierade med UART-inställningen. Kristallen har inte mätts oberoende. Länkavbrottet förekom även utan varningen.
-- **Ethernet.** I två serieloggar kom första rapporten om förlorad länk 6,000 s efter första länken och 1,470 s efter `phy_init`. Nästa rapport visade återställd länk 2,000 s senare. Profilen använder `ETH_DEFAULT_CONFIG` med [2 000 ms kontrollintervall i ESP-IDF 6.1.1](https://github.com/espressif/esp-idf/blob/v6.1.1/components/esp_eth/include/esp_eth_driver.h). Tidsstämplarna visar när ändringen upptäcktes.
-- **Oberoende observation.** En switchport vars händelser sammanfaller med kortets DHCP-trafik rapporterade tre korta avbrott. De började 4,59–4,64 s efter första länken och varade 1,69 s enligt switchens monotona tidsstämplar. Detta talar för ett verkligt länkbortfall. Sambandet med radioinitiering är fortfarande en hypotes.
+AB10 delayed NimBLE by ten seconds on the diagnostic build only. Switch measurements below use time from first link to link loss.
 
-### Känd begränsning vid start – A/B-prov den 1 januari 2027
-
-Switchens monotona klocka visade följande tider från första länk upp till länk ned. Diagnosbygget AB10 väntar tio sekunder före NimBLE. Fördröjningen ingick bara i diagnosbygget.
-
-| Startsekvens | Prov 1 | Prov 2 | Prov 3 | Avbrottets längd |
+| Sequence | Trial 1 | Trial 2 | Trial 3 | Drop duration |
 | --- | ---: | ---: | ---: | ---: |
-| Ordinarie | 4,65 s | 4,63 s | 4,59 s | 1,69–1,70 s |
-| AB10 | 14,64 s | 14,61 s | 14,62 s | 1,68–1,69 s |
+| Standard | 4.65 s | 4.63 s | 4.59 s | 1.69–1.70 s |
+| AB10 | 14.64 s | 14.61 s | 14.62 s | 1.68–1.69 s |
 
-Länken återkom automatiskt i alla sex proven. Avbrottet flyttades i genomsnitt 10,00 s med den fördröjda startsekvensen. Provet isolerar varken NimBLE, senare uppgifter eller [RMII-klockan på GPIO17](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/network/esp_eth.html) som orsak.
+All six links recovered automatically. The drop moved by 10.00 s on average. This test cannot distinguish NimBLE from later tasks or the [RMII clock on GPIO17](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/network/esp_eth.html). The short startup drop alone need not block source publication. Investigate failure to recover or drops in operation under [A1 and A3](FEASIBILITY.md).
 
-Det korta startavbrottet hindrar inte i sig publicering av källkoden. Följ upp enligt [A1 och A3](FEASIBILITY.md) om länken bryts under drift eller om återhämtningen uteblir.
+### Local return from AB10
 
-### Reservkort Rev.O – återgång från AB10 den 1 januari 2027
+Before installation the spare board's network identity, 1.6.16-ab.10, full ELF hash and `stable` matched expectations. The signed app matched run 7 up to the signature block. Checks covered the archive SHA-256, board profile, both signatures and identical partition tables. Signed AB10 and USB recovery files were available locally.
 
-Före bytet verifierades reservkortets nätidentitet, 1.6.16-ab.10, full ELF-hash och `stable`. Den lokalt signerade Olimex-appen matchade den osignerade appen från körning 7 fram till signaturblocket. Arkivets SHA-256, kortprofil, båda apparnas signaturer och identiska partitionstabeller kontrollerades. Signerad AB10 och USB-återställningsfiler fanns lokalt.
+Development uploaded only the application. Version 1.6.16 went from `pending_verify` to `stable` with ELF SHA-256 `408945000fecfc1f0a3ca648300ad902441636150c37af9c43b1b08982c09c7a`. Release was restored. This test did not use a network manifest.
 
-Lokal OTA i Development installerade enbart appen. **1.6.16** gick från `pending_verify` till `stable` med ELF SHA-256 `408945000fecfc1f0a3ca648300ad902441636150c37af9c43b1b08982c09c7a`. Därefter återställdes Release. Hämtning via nätmanifest ingick inte.
+Each of three additional USB resets was observed for at least 63 s. Each had a new boot ID, expected ELF, `stable`, Release, 100 Mbit/s full duplex and BLE scanning. All 30 web requests from 15 s after reset returned HTML and HTTP 200. Key fingerprint, identity, VIN field, pairing status, Wi-Fi status and exposed MQTT, TLS and syslog settings were unchanged. The board remained unpaired.
 
-Tre ytterligare USB-omstarter följdes i minst 63 sekunder vardera. Vid varje start verifierades nytt uppstarts-ID, rätt ELF-hash, `stable`, Release, Ethernet 100 Mbit/s full duplex och aktiv BLE-skanning. Webbgränssnittets startsida svarade med HTML och HTTP 200 vid samtliga 30 stickprov från 15 sekunder efter omstart. Nyckelfingeravtryck, identitetsstatus, VIN-fält, parkopplingsstatus, Wi-Fi-status och exponerade konfigurationsflaggor för MQTT, TLS och syslog var oförändrade. Kortet förblev oparkopplat.
+All three serial logs reported link loss 6.000 s after first link and recovery 2.000 s later. No further drops or spontaneous restarts were observed.
 
-Serieloggen visade det kända startavbrottet i alla tre proven. Länken rapporterades ned 6,000 s efter första länken och upp igen 2,000 s senare. Inga ytterligare länkavbrott eller spontana omstarter observerades under mätperioderna.
+### New repository address — current project, run 2
 
-### OTA efter namnbytet – reservkortet den 1 januari 2027
+[Run 2](https://github.com/Heddan76/Tesla-BLE-ESP32-Gateway/actions/runs/53135297692) at `5e6a71f` passed reference, Olimex and Ethernet checks. Internal EMAC and the Olimex profile were active. The partition table matched the installed one. Both channels had the new manifest and app paths. The old repository path was absent.
 
-[Byggkörning 2](https://github.com/Heddan76/Tesla-BLE-ESP32-Gateway/actions/runs/53135297692) för `5e6a71f` klarade referensbygget, Olimex-bygget och Ethernet-testet. Olimex-profilen och intern EMAC var aktiverade. Partitionstabellen matchade den tidigare installationen. Båda kanalernas manifest- och appadresser fanns i binären. Den tidigare reposökvägen saknades.
-
-| Identitet för testbygget 1.6.16 | SHA-256 |
+| Test build 1.6.16 | SHA-256 |
 | --- | --- |
-| Osignerad app, 1 703 936 byte | `f00de6b9a8f8fe610be15034eb2cf606106dc2119772bd4655f1db1fa6d3719b` |
-| Lokalt signerad app, 1 708 032 byte | `2034bdadeff166de1cabb6871b3df228508dbc6634e9573406c498a123b35b8a` |
-| ELF enligt både byggfil och körande app | `ca0fd5fa71d331dd4f6f468d7a5745ec3894dba00ac363941d97b1c0be6c38ce` |
+| Unsigned app, 1,703,936 bytes | `f00de6b9a8f8fe610be15034eb2cf606106dc2119772bd4655f1db1fa6d3719b` |
+| Locally signed app, 1,708,032 bytes | `2034bdadeff166de1cabb6871b3df228508dbc6634e9573406c498a123b35b8a` |
+| ELF in app and running device | `ca0fd5fa71d331dd4f6f468d7a5745ec3894dba00ac363941d97b1c0be6c38ce` |
 
-Signaturerna för återgångsappen och testappen verifierades före lokal OTA i Development. Kortet startade med ny ELF-identitet trots oförändrat versionsnummer. Uppstartskontrollen gick från `pending_verify` till `stable`, observerat vid 98 sekunders upptid. Ethernet visade 100 Mbit/s full duplex, BLE-skanning var aktiv och webbgränssnittets startsida svarade. Nyckelidentitet och kontrollerade inställningar var oförändrade. Kortet förblev oparkopplat.
+Both the fallback and test app signatures passed verification before local Development OTA. Despite the unchanged version, the board booted with the new ELF. Verification went from `pending_verify` to `stable`, observed at 98 s. Ethernet reported 100 Mbit/s full duplex, BLE scanning was active and the web page responded. Key identity and checked settings persisted. The board remained unpaired.
 
-Diagnostiken visade [projektets nya sökvägar](OTA.md) för både Development och Release. Ingen annan källa observerades. Båda versionskontrollerna gav `could not reach update server`. Separata anonyma anrop gav HTTP 404 för båda manifesten. Repot var privat utan publicerade kanalpaket. Release återställdes. Adressvalet är verifierat. Hämtning av ett giltigt manifest och installation via nätkanalen återstår.
+Diagnostics showed the [new paths](OTA.md) in both channels with no other source observed. Both checks returned `could not reach update server`. Anonymous requests returned HTTP 404 for both manifests while the repository was private with no published packages. Release was restored. Endpoint selection is verified. Download and installation through a valid network manifest remain untested.

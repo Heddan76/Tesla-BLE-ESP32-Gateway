@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 src=${1:-upstream}
-json=${2:?ange katalogen med cJSON.c och cJSON.h}
+json=${2:?specify the directory containing cJSON.c and cJSON.h}
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cc -c "$json/cJSON.c" -o "$tmp/cjson.o"

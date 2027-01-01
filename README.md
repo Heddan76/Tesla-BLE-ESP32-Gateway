@@ -1,27 +1,26 @@
-# Tesla BLE ESP32 Gateway för Olimex
+# Tesla BLE ESP32 Gateway for Olimex
 
-En kortanpassning av [tesla-key-esp32](https://github.com/0Bu/tesla-key-esp32) som låter **Olimex ESP32-POE-ISO-EA-IND Rev.O** kommunicera med bilen via Bluetooth och med det lokala nätverket via Ethernet. En enda nätverkskabel ger både ström och nätverk via PoE.
+Connect a Tesla over Bluetooth Low Energy (BLE) to a wired network using an **Olimex ESP32-POE-ISO-EA-IND Rev.O**. One Ethernet cable supplies both data and power over Ethernet (PoE). The [board patch](patches/olimex-rev-o.patch) adds support for the ESP32 Ethernet controller and LAN8710AI PHY to [tesla-key-esp32](https://github.com/0Bu/tesla-key-esp32). Upstream provides the BLE client and local HTTP API.
 
-**Experimentellt hobbyprojekt.** Här finns källkod i form av en patch, bygginstruktioner och testresultat. Det finns ännu ingen stabil firmwareutgåva för installation. Bidrag är välkomna i mån av tid. Projektet har ingen garanterad support eller uppdateringstakt.
+> [!WARNING]
+> **Use an isolated test network.** The web interface and HTTP API have no login or transport encryption. Anyone who can reach the gateway can change settings, initiate firmware updates and, after pairing, send vehicle commands. Keep the gateway off the public internet.
 
-## Vad fungerar?
+This experimental hobby project provides source code and test results. There is no stable firmware release, support commitment or guaranteed update schedule. Read the [security notes](SECURITY.md) before connecting hardware.
 
-| Funktion | Verifiering |
+## What has been tested?
+
+| Feature | Evidence and limits |
 | --- | --- |
-| Ethernet och PoE | Testkortet fick 100 Mbit/s full duplex och återkom efter kallstart utan USB. |
-| Lokal uppdatering | En testsignerad Olimex-version uppdaterades från 1.5.0 till 1.6.16 över Ethernet. Kortet startade om med bibehållen nyckelidentitet. |
-| Egen uppdateringskanal | [Koden](docs/OTA.md) pekar på detta repo. Ingen publik uppdatering finns ännu. Äldre kort kan fortfarande erbjuda originalprojektets firmware. |
-| Fler kort och flera bilar | Omfattas inte av de redovisade kortproven. |
+| Ethernet and PoE | DHCP and 100 Mbit/s full duplex, including a PoE-only cold start. A brief link drop during startup recovered automatically. |
+| Local updates | Signed uploads over Ethernet worked, including a return from a diagnostic build. The gateway retained its key identity. |
+| Project update channels | The spare board requested the correct Release and Development URLs. No public update is available. Older builds may point to a previous repository or offer generic upstream firmware. |
+| Vehicle telemetry | BLE scanning has been observed. Pairing, battery state of charge (SoC) during charging and vehicle sleep still need testing. |
 
-[Fullständig teststatus](docs/STATUS.md) · [Byggresultat och hårdvaruprov](docs/BUILD_ESP32.md)
+See the [test record](docs/STATUS.md) and [build measurements](docs/BUILD_ESP32.md).
 
-## Så hänger delarna ihop
+## Check the patch locally
 
-[Patchen](patches/olimex-rev-o.patch) aktiverar ESP32:s interna Ethernetstyrenhet och kortets LAN8710AI. Originalprojektet står för BLE och det lokala HTTP-API:t.
-
-## Kontrollera patchen lokalt
-
-Kör från rotkatalogen i en ny klon av det här repot. Du behöver Git, Python 3 och en C++-kompilator. Kommandona ändrar bara en lokal kopia av originalkoden och kommunicerar inte med något kort eller någon bil.
+From the root of a fresh clone, use Git, Python 3 and a C++ compiler. These commands work on a local copy of upstream without contacting a board or vehicle.
 
 ```sh
 git clone https://github.com/0Bu/tesla-key-esp32.git upstream
@@ -32,14 +31,14 @@ git -C upstream diff --check
 (cd upstream && python3 test/test_eth_startup_cleanup.py)
 ```
 
-[Byggflödet](.github/workflows/esp32-build.yml) visar hur referensversionen och Olimex-versionen byggs med ESP-IDF. Byggfilerna är osignerade. Läs [säkerhetsinformationen](SECURITY.md) innan du arbetar med hårdvara.
+The [build workflow](.github/workflows/esp32-build.yml) compiles both targets using ESP-IDF. Automatic builds do not upload firmware. See [OTA and manual test builds](docs/OTA.md) for the opt-in upload and signing procedure.
 
-## Dokumentation
+## Project documents
 
-- [Krav](docs/REQUIREMENTS.md) och [versionsplan](docs/ROADMAP.md)
-- [Förstudie](docs/FEASIBILITY.md) och [tekniska beslut](docs/DECISIONS.md)
-- [Bidra till projektet](CONTRIBUTING.md) och [källor och licenser](docs/SOURCES.md)
+- [Requirements](docs/REQUIREMENTS.md) and [roadmap](docs/ROADMAP.md)
+- [Feasibility study](docs/FEASIBILITY.md) and [decisions](docs/DECISIONS.md)
+- [How to contribute](CONTRIBUTING.md) and [sources and licenses](docs/SOURCES.md)
 
-## Licens
+## License
 
-Projektets egna bidrag omfattas av [GNU Affero General Public License, version 3](LICENSE) (AGPL-3.0). Se [källor och licenser](docs/SOURCES.md) för originalprojektet och tredjepartskomponenter.
+Project contributions use the [GNU Affero General Public License, version 3](LICENSE) (AGPL-3.0). See [third-party notices](docs/SOURCES.md).

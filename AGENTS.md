@@ -1,10 +1,10 @@
-# Instruktioner för Codex och andra utvecklingsagenter
+# Instructions for development agents
 
-Läs README.md och samtliga dokument i docs/ före arbete. GitHub är gemensam källa för projektstatus. Använd svenska i projektdokumentation.
+Read README.md and all files in docs/ before starting. GitHub is the shared source of project status. Write project documentation in English.
 
-- Minimera avvikelser från upstream (https://github.com/0Bu/tesla-key-esp32). Behåll fungerande funktioner; välj konfiguration framför kodändring.
-- Endast godkända ska-krav för aktuell version får motivera ändringar. Dokumentera varje avsteg, alternativ och underhållskostnad i docs/DECISIONS.md. Begär ägarens godkännande innan implementation.
-- Bevara den pinnade källversionen och kontrollera patchen vid ändringar. Flashning och driftsättning kräver separat beslut.
-- Skilj dokumenterat, kodverifierat, byggverifierat och hårdvarutestat. Rapportera blockerare; gissa inte API eller pinout.
-- Inga bilnycklar, VIN, autentiseringsuppgifter eller privata loggar i Git. Bevara upstreams licens och notices.
-- Uppdatera docs/FEASIBILITY.md och docs/STATUS.md efter analys. Lämna föreslagna ändringar för granskning, inte implementation. Använd små granskningsbara commits och undvik att skriva över andras arbete.
+- Minimize changes to [upstream](https://github.com/0Bu/tesla-key-esp32). Preserve working features and prefer configuration.
+- Only approved requirements for the current version justify changes. Record each deviation, alternatives and maintenance cost in docs/DECISIONS.md. Obtain owner approval before implementation.
+- Keep the pinned source version and check the patch after changes. Flashing and deployment require separate approval.
+- Distinguish documented, source-reviewed, build-tested and hardware-tested behavior. Report blockers. Never guess APIs or pin assignments.
+- Keep vehicle keys, VINs, credentials and private logs out of Git. Preserve upstream licenses and notices.
+- Update docs/FEASIBILITY.md and docs/STATUS.md after analysis. Submit proposals for review before implementing them. Make small, reviewable commits and preserve other contributors' work.

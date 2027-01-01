@@ -1,13 +1,18 @@
-# Säkerhet
+# Security
 
-Gatewayen kan ha en digital bilnyckel. Begränsa nätverksåtkomsten till betrodda klienter. Lokal HTTP-trafik är okrypterad. Exponera inte tjänsten mot internet.
+> [!WARNING]
+> **Use an isolated test network.** The web interface and HTTP API have no login or transport encryption. Anyone who can reach the gateway can change settings, initiate firmware updates and, after pairing, send vehicle commands. Keep the gateway off the public internet.
 
-## Uppdateringar
+The gateway can hold a digital vehicle key. Restrict network access to trusted clients. Host and Origin checks do not authenticate a user. A firmware signature verifies the image, not the person requesting installation. See the [upstream security model](https://github.com/0Bu/tesla-key-esp32/blob/62500d3630760277e1189bfa479925e70b81193a/docs/SECURITY.md).
 
-Använd ett separat testkort och verifiera hur den tidigare versionen kan återställas innan du provar en ny. Säkerställ att firmware är signerad av en betrodd utgivare och avsedd för rätt kortrevision. Se [OTA-guiden](docs/OTA.md) för kanalval, signering och prov. Äldre installationer använder sin inbyggda uppdateringskälla. Byggflödets osignerade filer är avsedda för utveckling.
+## Local access and updates
 
-## Rapportera en sårbarhet
+Local HTTPS and administrator authentication are [planned](docs/ROADMAP.md). Outbound HTTPS for update downloads does not secure incoming HTTP requests. Do not rely on flash encryption or hardware Secure Boot on the test boards.
 
-Använd **Security → Report a vulnerability** om funktionen är aktiverad. Om alternativet saknas, be om en privat kontaktväg utan att publicera detaljer om felet. Skicka aldrig bilnycklar, signeringsnycklar, VIN, nätverksuppgifter, minnesdumpar eller kompletta loggar.
+Use a separate test board. Verify a recovery path, the trusted signer and the exact board revision before installation. Unsigned build artifacts are for development only. Older devices retain their compiled update source. Follow the [OTA guide](docs/OTA.md).
 
-Ange kortrevision, firmwareversion, påverkan och en minimal reproduktion med syntetiska data. Projektet drivs på fritiden och har ingen garanterad svarstid.
+## Reporting a vulnerability
+
+Use **Security → Report a vulnerability** if available. Otherwise, request a private contact channel without posting details publicly. Include board revision, firmware version, impact and minimal steps using synthetic data.
+
+Never share vehicle keys, signing keys, VINs, credentials, network details, memory dumps or complete logs. This volunteer project cannot guarantee a response time.

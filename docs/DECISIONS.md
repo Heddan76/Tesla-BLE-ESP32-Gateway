@@ -1,39 +1,39 @@
-# Beslutslogg
-- GitHub är brygga mellan ägaren, ChatGPT (krav/granskning) och Codex (analys/implementation).
-- Minimera avvikelser från upstream; återanvänd befintlig kod. Varje avvikelse måste motiveras av ska-krav för aktuell version och godkännas innan implementation.
-- 1.0 avgränsas till en bil; multibil är ska-krav för 1.1, inte första versionen.
-- Ethernet/PoE och lokal telemetri utan molnberoende. Ingen onödig väckning eller förhindrad vila.
-- OTA över Ethernet med rollback är ska-krav.
-- Huvudkandidat tesla-key-esp32; slutligt tekniskt val beroende av förstudien.
-## Mall för nya beslut
-Datum, krav, alternativ (inklusive ingen ändring), evidens, föreslagen minsta avvikelse, påverkan på upstream-uppdateringar, test, ägarens godkännande.
+# Decision log
 
-## Förslag från förstudien 2026-12-10
+GitHub connects the owner, ChatGPT for requirements and review, and Codex for analysis and implementation. Prefer upstream behavior. Each deviation needs an approved requirement for the current version. Version 1.0 targets one car, local telemetry without unnecessary wake-ups, PoE and Ethernet OTA with rollback. Multiple vehicles belong to 1.1.
 
-Beslutad åtkomst och nyckelskydd framgår nedan. Övriga förslag väntar på ägarens godkännande. Evidens och prov finns i [förstudien](FEASIBILITY.md).
+## Recording a decision
 
-| Krav | Föreslagen minsta avvikelse och alternativ | Underhåll och verifiering |
+Record the date, requirement, evidence, alternatives including no change, smallest proposed change, impact on upstream upgrades, tests and owner approval.
+
+## Feasibility review — 2026-12-10
+
+The [study](FEASIBILITY.md) selected tesla-key-esp32 as the leading candidate. Proposals below require approval unless explicitly adopted.
+
+| Requirement | Approach and alternatives | Cost and evidence |
 | --- | --- | --- |
-| Olimex/PoE | Lägg till kortets EMAC/RMII-initiering och återanvänd Ethernet-livscykeln. Oförändrad upstream och Wi-Fi uppfyller ej kortkravet. S3/W5500 kräver annat kort. | Håll kortskillnaden i nätstarten. Verifiera pinout, DHCP, BLE-samtidighet, heap och återhämtning med A1/A5. |
-| Färsk SoC | Behåll mätningens ålder när samma värde läses ur cache. | Kontrollera ålder och vilobeteende i A2–A5. |
-| Vila | Behåll upstreams VCSEC och vilofönster som startpunkt. Justera endast den verifierade källa till väckning eller fördröjd vila som A3/A4 påvisar. | En BLE-policyändring fördyrar upstreamuppdateringar och behöver återkommande bilprov. |
-| Admin, API och nycklar | Jämför autentisering i gatewayen med autentiserad lokal ingress och spärrad direktåtkomst. Nätisolering utan autentisering täcker ej admin-kravet. Verifiera flashkryptering, Secure Boot och USB-återställning på testkortet före stabil drift. | Gatewayauth påverkar HTTP/portal och RAM, ingress tillför en driftkomponent. Följ A6 och A7. |
-| Lokal signerad OTA | Behåll partitionsschema och återanvänd lokal signerad uppladdning. Fastställ behörig signerare, åtkomst och återställning. Standardfeed kräver extern åtkomst. Ny OTA-mekanism ökar underhåll och behöver återverifiera rollback. | Konfiguration och hantering av signeringskedjan före kodändring. Kör A7–A8. |
+| Ethernet and PoE | Add EMAC/RMII startup inside the existing Ethernet lifecycle. Wi-Fi alone misses the requirement. S3/W5500 needs another board. | Isolate board logic. Check pins, DHCP, BLE, heap and recovery in A1/A5. |
+| Fresh SoC | Preserve observation time across cache reads. | Verify age and sleep in A2–A5. |
+| Sleep | Start with upstream VCSEC and sleep windows. Change only a measured source of wake-ups or delayed sleep. | BLE changes complicate upgrades and require repeated vehicle tests in A3/A4. |
+| Administration and keys | Compare on-device authentication with authenticated ingress and blocked direct access. Isolation alone does not meet the requirement. | Device authentication uses RAM and affects the portal. Ingress adds a service. Test key protection and recovery in A6/A7. |
+| Local OTA | Retain signed upload and partition layout. Decide signer trust, access and recovery. The standard feed requires external access. | Configure signing first. Replacing OTA adds maintenance and requires new rollback tests. Run A7/A8. |
 
-## Ägarens beslut 2026-12-10
+## Owner decisions — 2026-12-10
 
-- Lokal cachad telemetri ska kunna läsas utan administratörsinloggning. Pröva konfiguration före kodändring.
-- Samma lösenordsskyddade administratörsroll hanterar inställningar, parkoppling och installation av signerad firmware. Verifiering av firmwarebildens signatur ingår i OTA.
-- Skydda den privata bilnyckeln med flashkryptering och Secure Boot. Verifiera båda skydden och USB-återställning på testkortet före stabil drift.
+- Allow limited local cached telemetry without administrator login. Try configuration before changing code.
+- Use one password-protected administrator role for settings, pairing and installing signed firmware. Verify image signatures.
+- Protect the private vehicle key with flash encryption and Secure Boot. Test both and USB recovery before stable operation.
 
-## Ägarens godkännande för etapp 1 och 2
+## Approved stages
 
-Projektägaren har godkänt ett oförändrat referensbygge för klassisk ESP32 och en avgränsad Ethernetanpassning för Olimex Rev.O. Kortprofilen aktiverar befintlig Ethernet-livscykel med ESP32:s interna MAC och den inbyggda generiska PHY-drivrutinen. En fastlåst patch håller ändringen överskådlig vid framtida upstreamuppdateringar. Varje ny upstreambas behöver en ny kontroll av patchen och motsvarande referens- och kortbyggen. Fortsatt Wi-Fi uppfyller ej PoE-kravet och en extern W5500 kräver annan hårdvara. [Byggunderlag och prov](BUILD_ESP32.md)
+Stages 1 and 2 covered the unchanged classic ESP32 reference and a Rev.O profile using internal MAC and the generic PHY driver. Recheck the pinned patch and both builds on each upstream update. The owner separately approved stage 3 hardware tests. See [build evidence](BUILD_ESP32.md).
 
-Godkännandet gäller kompilering och kortets Ethernetkod. Ägaren godkänner etapp 3 separat innan flashning eller hårdvaruprov.
+## Project OTA source — 2027-01-01
 
-## 2027-01-01 – projektspecifik källa för Olimex
+In [1.6.16](https://github.com/0Bu/tesla-key-esp32/blob/62500d3630760277e1189bfa479925e70b81193a/main/ota_update.cpp), `perform_check` and `resolve_firmware_url` select sources by channel and PR. Changing Kconfig defaults alone leaves other routes open. The Olimex profile fixes the URLs, rejects redirects and retains signed local uploads. Other profiles follow upstream.
 
-Ägaren vill att uppdateringar ska komma från det egna repot. I [1.6.16](https://github.com/0Bu/tesla-key-esp32/blob/62500d3630760277e1189bfa479925e70b81193a/main/ota_update.cpp) väljer `perform_check` och `resolve_firmware_url` olika källor beroende på kanal och PR. Enbart ändrade standardadresser i Kconfig skulle lämna andra vägar öppna. Vi väljer därför fasta adresser i Olimex-profilen, inga omdirigeringar och bevarad lokal signerad uppladdning. Övriga profiler behåller originalets beteende.
+Direct GitHub downloads need public access. A local HTTPS repository is an alternative for private operation. Recheck URL selection, manifest validation and failure handling on each upgrade. See the [OTA guide](OTA.md).
 
-Direktläsning från GitHub kräver offentlig åtkomst men ingen ny lokal tjänst. Ett lokalt HTTPS-arkiv är ett alternativ vid fortsatt privat drift. Kontrollera URL-val, manifestformat och felhantering vid varje byte av originalversion. Se [OTA-guiden](OTA.md).
+## Publication preparation — 2027-01-01
+
+The owner approved English documentation, explicit security warnings and manual opt-in for uploading unsigned build files. Automatic builds still compile both profiles. Local HTTPS is planned. The choice of TLS endpoint is open.

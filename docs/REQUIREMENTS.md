@@ -1,14 +1,23 @@
-# Krav
-## 1.0 – ska-krav
-- Olimex ESP32-POE-ISO-EA-IND, trådbundet Ethernet och PoE.
-- En Tesla i första versionen. Läs lokalt lagrad laddnivå, laddstatus och mätningens ålder via originalprojektets API utan beroende av en molntjänst.
-- Befintlig BLE-parkoppling, automatisk återanslutning, SoC-cache och tidsstämpel. Inaktuella värden får inte presenteras som färska.
-- Automatisk telemetri får inte väcka sovande bil eller hindra naturlig vila. Läs gärna när bilen redan är vaken om detta inte påverkar vilan. Avläsning av lokalt lagrade värden ska inte starta en BLE-förfrågan.
-- Behåll befintligt webbgränssnitt för konfiguration, parkoppling, anslutningsstatus och diagnostik. Visa aktuell/senast känd status tydligt.
-- OTA via Ethernet från projektets egna kanaler eller genom lokal signerad uppladdning, bibehållen konfiguration och digitala nycklar, versionsvisning, skydd mot avbrott och automatisk rollback vid misslyckad uppstart. USB endast för första installation eller katastrofåterställning.
-- Skydda den lagrade privata bilnyckeln med flashkryptering och Secure Boot. Verifiera skydd och USB-återställning på testkortet före stabil drift. Lösenordsautentisering ska skydda administration och OTA även vid direkta anrop. Samma administratörsbehörighet ger rätt att installera signerad firmware.
-- Stabilitet: återhämtning efter nätverksavbrott, bilens frånvaro och omstart. Testa verkligt vilobeteende.
-## 1.1 – ska-krav för slutprodukt
-Flera Teslor på en ESP32; separata VIN, nycklar, cache, status och felhantering. En bil får inte blockera andra. Utvärdera sekventiell BLE-schemaläggning och samma IP med olika VIN. Anpassa befintligt webbgränssnitt.
-## Nice-to-have
-Utökad statistik, grafer, förbättrad design, export/import, automatisk versionskontroll. Behåll sådant som redan finns utan ombyggnad. Nya funktioner kräver godkännande.
+# Requirements
+
+## 1.0 — one vehicle
+
+These are targets. See [test status](STATUS.md) for what works today.
+
+- Use the Olimex ESP32-POE-ISO-EA-IND with wired Ethernet and PoE.
+- Support one Tesla. Expose locally cached state of charge (SoC), charging status and sample age through the upstream API without a cloud service. Track SoC on arrival, during charging and at completion.
+- Preserve BLE pairing, automatic reconnection, cache and observation times. Never display stale values as fresh.
+- Automatic telemetry must neither wake the car nor delay sleep. Read from an awake car only when sleep is unaffected. Cache reads must not initiate BLE requests.
+- Retain the web interface for settings, pairing, connection status and diagnostics. Distinguish current and last-known status.
+- Support signed OTA over Ethernet via project channels or local upload. Preserve settings and digital keys, show versions, handle interruptions and roll back automatically after failed startup. Reserve USB for initial installation and disaster recovery.
+- Protect stored vehicle keys with flash encryption and Secure Boot. Verify both and USB recovery before stable use.
+- Require the same password-protected administrator role for settings, pairing and signed updates, including direct API calls. Plan HTTPS for the local UI and API as detailed in the [roadmap](ROADMAP.md).
+- Recover after network interruptions, vehicle absence and restarts. Measure real sleep behavior.
+
+## 1.1 — multiple vehicles
+
+Support multiple Teslas on one ESP32 with separate VINs, keys, caches, status and error handling. A missing vehicle must not block others. Evaluate sequential BLE and multiple VINs at one IP. Extend the existing UI.
+
+## Optional
+
+Statistics, charts, UI refinements, export/import and automatic version checks. Retain existing features when possible. New features require approval.

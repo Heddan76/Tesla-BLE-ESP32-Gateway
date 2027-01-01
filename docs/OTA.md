@@ -1,45 +1,49 @@
-# Uppdateringar för Olimex Rev.O
+# Olimex Rev.O updates
 
-**Källan väljs när firmware byggs.** En ändring i GitHub påverkar inte redan installerade kort. Den tidigare versionen kan fortfarande erbjuda originalprojektets generiska ESP32-bygge. Installera inte det på Olimex.
+**Firmware selects the source at build time.** Older installations may offer generic upstream ESP32 firmware. Do not install that image on Olimex.
 
-## Kanaler
+## Channels
 
-Kortprofilen `CONFIG_TESLA_ETH_OLIMEX_REV_O=y` hämtar filer över HTTPS från `raw.githubusercontent.com/Heddan76/Tesla-BLE-ESP32-Gateway/main/`. Samma webbknappar används som tidigare.
+With `CONFIG_TESLA_ETH_OLIMEX_REV_O=y`, the same UI controls use HTTPS under `raw.githubusercontent.com/Heddan76/Tesla-BLE-ESP32-Gateway/main/`.
 
-| Kanal | Katalog på main | Versionsformat |
+| Channel | Directory on main | Version |
 | --- | --- | --- |
 | Release | `ota/olimex-rev-o/release/` | `X.Y.Z` |
 | Development | `ota/olimex-rev-o/dev/` | `X.Y.Z-dev.N` |
 
-Varje katalog innehåller `manifest.json`, `changelog.json` och den signerade appen `olimex-rev-o.bin`. Klienten bestämmer filadresserna. Den avvisar PR-förhandsversioner, HTTP-omdirigeringar och manifest utan rätt kortprofil, filnamn eller ELF-identitet. Den behåller originalets kontroller av filer och signaturer. Kortnamnet i manifestet är en extra kontroll av kompatibilitet. Det ersätter inte den betrodda signeringsnyckeln.
+Each published directory needs `manifest.json`, `changelog.json` and a signed `olimex-rev-o.bin`. The client chooses file URLs and rejects PR previews, redirects and manifests with the wrong board, filename or ELF identity. Upstream file and signature checks remain in place. Board metadata cannot replace signature verification.
 
-Källan måste vara anonymt läsbar. Om repot är privat eller kanalen saknar filer misslyckas nätkontrollen utan att byta till originalprojektet. Lägg aldrig en GitHub-token i firmware. Kortet kan fortfarande ta emot lokala signerade uppladdningar i Development.
+Downloads require anonymous access. A private repository or missing package causes a failed check without falling back to upstream. Never embed a GitHub token. Development accepts local signed uploads offline. Outbound HTTPS does not secure the local HTTP interface. See [security](../SECURITY.md).
 
-## Första övergången
+## Manual test builds
 
-Äldre Olimex-byggen kan peka på ett tidigare reponamn. Eftersom klienten avvisar omdirigeringar behöver dessa kort en lokalt signerad uppdatering via Development för att byta adress. Kontrollera ELF-identiteten även när versionsnumret är oförändrat.
+Automatic builds compile both targets without uploading binaries. In **Actions → ESP32 reference and Olimex build → Run workflow**, leave the upload option unchecked unless you intend to share unsigned bench files with repository readers. If selected, the Olimex job retains its artifact for seven days. The files include the bootloader, partition table and initial OTA data. Only a verified, signed application belongs in a local OTA upload.
 
-1. Använd reservkortet. Säkra tidigare fungerande signerad app, konfiguration och en verifierad lokal återställningsväg före provet. Kontrollera kortrevision och partitionstabell.
-2. Bygg med [Olimex-profilen](../.github/workflows/esp32-build.yml) och kontrollera att både kortprofilen och intern EMAC är aktiverade. Välj ett unikt versionsnummer för varje ny utgåva. Det befintliga jämförelsebygget använder 1.6.16 och ger osignerade filer.
-3. Signera Olimex-appen lokalt med den nyckel som det installerade kortet litar på. Kontrollera signaturen och jämför ELF-identiteten med det granskade bygget. Använd den lokala filuppladdningen i Development på ett betrott nät. Förväxla inte uppladdning med att installera en erbjuden nätversion.
-4. Kontrollera efter omstart att rätt ELF körs, att status blir `stable` och att Ethernet, BLE, parkoppling och inställningar finns kvar. Välj Release igen. Kontrollera loggad adress, även om servern ännu saknar utgåvor.
-5. Prova normal nätuppdatering och avbrott enligt [A7 och A8](FEASIBILITY.md) innan ett driftkort ändras. Kontrollera båda kanalerna, nekad åtkomst och återgång efter fel. En saknad fil får aldrig utlösa hämtning från en annan källa.
+## Moving an existing board
 
-## Förbereda en utgåva
+Older builds may point to a previous repository name. Redirects are rejected. Use a locally signed upload in Development to migrate and compare ELF hashes even if the version number is unchanged.
 
-Använd Python 3.10+ och ESPTools `espsecure` (provat med 5.1.0). Använd endast en redan signerad app från ett verifierat Olimex-bygge. Ange en separat betrodd publik PEM-nyckel och en kort ändringslogg i UTF-8. Exemplet skapar en ny katalog utanför repot.
+1. Use a spare board on an isolated network. Save a working signed app and settings. Verify a local recovery path, board revision and partition table.
+2. Build the [Olimex profile](../.github/workflows/esp32-build.yml). Confirm internal EMAC and the board profile. Assign a unique version to each release. The comparison builds report 1.6.16.
+3. Sign locally with the key trusted by the device. Verify the signature and ELF identity against the reviewed build. Use direct local upload in Development. Installing a network offer is a separate operation.
+4. After reboot, verify the running ELF, `stable` status, Ethernet, BLE, pairing and settings. Restore Release and check the logged URL even if no packages exist yet.
+5. Before updating a working installation, run [A7 and A8](FEASIBILITY.md) including both channels, access denial, interruption and recovery. A missing file must never select another source.
+
+## Staging a release
+
+Use Python 3.10+ and Espressif's `espsecure` (tested with 5.1.0). Supply an already signed Olimex app from a verified build, an independently trusted public PEM key and short UTF-8 release notes. The output directory must be new and outside the repository.
 
 ```sh
 python3 tools/prepare_ota.py release ../signed.bin ../trusted-public.pem ../notes.txt ../ota-review
 ```
 
-[Verktyget](../tools/prepare_ota.py) kontrollerar signatur, ESP32-apphuvud, versionsformat, kanaladresser och storlek. Det beräknar SHA-256 över den signerade filen. Det varken signerar eller publicerar. Förvara privat nyckel utanför Git. För Development används argumentet `dev`.
+The [tool](../tools/prepare_ota.py) verifies the signature, ESP32 header, version format, endpoints and size. It hashes the signed file with SHA-256. It does not sign or publish. Keep private keys outside Git. Use `dev` for Development.
 
-Kontrollera byggursprung, kortprofil, källkod och licenser före distribution. Granska alla tre filer och lägg dem i samma commit i rätt kanalkatalog på main. Kontrollera att anonyma HTTPS-anrop får 200 utan omdirigering och att hämtad fil stämmer med manifestet. Vid tillfälligt olika cacheversioner ska installationen avbrytas. Återställ vid behov kanalfilerna tillsammans. Att återställa Git återställer inte installerad firmware.
+Check provenance, board, source and licenses before distribution. Review all three files and commit them together in the correct directory on main. Verify anonymous HTTPS 200 responses without redirects and compare the download with the manifest. Abort on inconsistent cached versions. Restore channel files together if needed. Reverting Git does not restore installed firmware.
 
-## Lokala tester
+## Local tests
 
-Kör från projektroten efter att [patchen applicerats](../README.md). Det första testet kräver en lokal kopia av cJSON med källkod och header, det andra kräver även OpenSSL och espsecure. Båda använder lokala testdata.
+Run from the repository root after [applying the patch](../README.md). Supply a local cJSON source directory with both source and header for the first test. The second requires OpenSSL and espsecure. Both use local test data.
 
 ```sh
 sh tests/check-ota.sh upstream ../cJSON

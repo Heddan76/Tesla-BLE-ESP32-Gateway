@@ -2,6 +2,14 @@
 
 The project milestones below describe gateway functionality. Firmware version numbers follow the upstream builds used in testing.
 
+## Next release: support four-part firmware versions
+
+The owner selected `MAJOR.MINOR.PATCH` (the three upstream numbers) plus an Olimex revision. For example, local changes to 1.6.17 would progress through 1.6.17.1, 1.6.17.2 and 1.6.17.3. Reset the revision for each new upstream version, e.g. 1.6.18.0 then 1.6.18.1.
+
+- [ ] Ship support through a three-part bridge version that existing 1.6.17 clients accept. Keep a documented upgrade path available for devices that miss the bridge. Do not serve four-part offers to incompatible clients.
+- [ ] Accept legacy versions as revision zero, compare all four numbers numerically and retain Development channel rules. Review OTA parsing, display, changelog selection, workflow and package validation. Keep signer and board checks unchanged.
+- [ ] Test upgrade from 1.6.17, same-base revisions including 9 to 10, upstream rollover, rejection of malformed versions and rollback. Record the supported migration path before switching the feed.
+
 ## Completed on the bench
 
 Reference and board builds, PoE cold start, local signed OTA, return from a diagnostic build and selection of both [OTA channels](OTA.md). See [test status](STATUS.md).

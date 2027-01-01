@@ -5,7 +5,9 @@ Connect a Tesla over Bluetooth Low Energy (BLE) to a wired network using an **Ol
 > [!WARNING]
 > **Use an isolated test network.** The web interface and HTTP API have no login or transport encryption. Anyone who can reach the gateway can change settings, initiate firmware updates and, after pairing, send vehicle commands. Keep the gateway off the public internet.
 
-This experimental hobby project provides source code and test results. There is no stable firmware release, support commitment or guaranteed update schedule. Read the [security notes](SECURITY.md) before connecting hardware.
+[**Olimex firmware 1.6.17**](https://github.com/Heddan76/Tesla-BLE-ESP32-Gateway/releases/tag/v1.6.17) is available on the Release channel. On a compatible installation that trusts this project's signer, select **Release**, click the download icon beside the version and confirm **1.6.17** before installing. The signed app is for OTA only. It cannot provision a blank board.
+
+This hobby project remains experimental. Read the [security notes](SECURITY.md) before connecting hardware.
 
 ## Credits and acknowledgements
 
@@ -17,8 +19,8 @@ Thank you to [0Bu](https://github.com/0Bu) and everyone who contributes to [tesl
 | --- | --- |
 | Ethernet and PoE | DHCP and 100 Mbit/s full duplex, including a PoE-only cold start. A brief link drop during startup recovered automatically. |
 | Local updates | Signed uploads over Ethernet worked, including a return from a diagnostic build. The gateway retained its key identity. |
-| Project update channels | The spare board requested the correct Release and Development URLs. No public update is available. Older builds may point to a previous repository or offer generic upstream firmware. |
-| Vehicle telemetry | BLE scanning has been observed. Pairing, battery state of charge (SoC) during charging and vehicle sleep still need testing. |
+| Project update channels | The spare board requested the correct Release and Development URLs. A paired board installed 1.6.17-dev.1 over Ethernet. The 1.6.17 Release binary has not yet been installed in our hardware tests. Older builds may point to a previous repository or offer generic upstream firmware. |
+| Vehicle telemetry | A paired board retained its key and reconnected over BLE after Development OTA. State of charge through charging completion and vehicle sleep still need testing. |
 
 See the [test record](docs/STATUS.md) and [build measurements](docs/BUILD_ESP32.md).
 

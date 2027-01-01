@@ -49,3 +49,7 @@ Run from the repository root after [applying the patch](../README.md). Supply a 
 sh tests/check-ota.sh upstream ../cJSON
 sh tests/check-package.sh
 ```
+
+## Installing 1.6.17 from 1.6.17-dev.1
+
+On a compatible Rev.O installation with the same trusted signer and this repository's endpoints, click the version to confirm **Release**. Use the download icon next to it, check the offered version and select **Install update**. Keep power and Ethernet connected through reboot. Check the version and compare the running ELF with the [manifest](../ota/olimex-rev-o/release/manifest.json). Wait for `verification` in `/ota/status` to become `stable`. Verify settings and pairing. A different signer requires a separate migration plan.

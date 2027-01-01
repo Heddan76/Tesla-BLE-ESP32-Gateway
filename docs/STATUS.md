@@ -8,7 +8,7 @@ The [bench record](BUILD_ESP32.md) covers ESP32-POE-ISO-EA-IND Rev.O, 4 MiB flas
 - Local signed uploads reached `stable` from `pending_verify` with the same key identity. No vehicle was paired.
 - Several builds report 1.6.16. Check the ELF hash and board profile. An upstream update offer does not establish Ethernet compatibility.
 
-## Open work before a stable release
+## Open work before the single-vehicle milestone
 
 - Measure memory and link stability under concurrent Ethernet and paired BLE traffic. The initial board build exceeded the generic ESP32 size budget.
 - Test local HTTPS, authentication, key protection, USB recovery, interrupted updates and rejection of incorrect boards and signatures. See [acceptance tests](FEASIBILITY.md).
@@ -98,4 +98,16 @@ The temporary unsigned artifact was removed after verification. All three [Devel
 | Signed, 1,708,032 bytes | `47cc86e191fb29b922ed09731a7a8158b3dc505fcbc1e90f531c01cf94ad1d97` |
 | Offered and running ELF | `8951aa350a5cd98153d103a6f3c3f4b402c8de7837542434fe83008b5d242a5c` |
 
-The web page responded, Ethernet reported 100 Mbit/s full duplex and BLE was connected. Pairing, vehicle identity, key fingerprint and creation and pairing timestamps matched. Release was selected again. The installed app remains a Development build. No Release package was published. MQTT was unconfigured. Charging telemetry and long-term stability remain untested.
+The web page responded, Ethernet reported 100 Mbit/s full duplex and BLE was connected. Pairing, vehicle identity, key fingerprint and creation and pairing timestamps matched. Release was selected again. The installed app remains a Development build. No Release package was published during that test. MQTT was unconfigured. Charging telemetry and long-term stability remain untested.
+
+## Olimex firmware 1.6.17 - Release channel
+
+The owner approved publication only. The Release workflow changed the version string from 1.6.17-dev.1 to 1.6.17 with the same upstream revision and patch. [Build 6](https://github.com/Heddan76/Tesla-BLE-ESP32-Gateway/actions/runs/53148524826) passed both jobs. We checked the artifact digest, build log, board profile, partition hash, OTA addresses and local RSA signature. The temporary unsigned artifact was removed.
+
+| Identity | SHA-256 |
+| --- | --- |
+| Unsigned app | `1dcc0018017bad20a30be7d7f32505d969a414c6a7d36c7e313fa33614cc894e` |
+| Signed OTA app (1,708,032 bytes) | `5f1194398d52a3fd33622821b55490624a546f295932ac0487c457c17fe53541` |
+| ELF | `811ae6dc975778693603390520d29cea599f6f40e6f7db2691b1dc90b517954c` |
+
+No device was updated during publication. The Development hardware result above does not cover this Release image. Verify installation, return to stable, BLE connectivity and settings separately.

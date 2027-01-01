@@ -79,3 +79,5 @@ See the [v1.6.17 decision](DECISIONS.md). Verify the existing signer before plan
 ### A7 partial result — 2027-01-01
 
 [Development network installation](STATUS.md) passed on a paired board after USB signer migration. Release download, rejection cases, MQTTS resumption and A8 recovery still need separate tests.
+
+The Release version comparison in upstream `main/logic/ota_contract.hpp` allows 1.6.17-dev.1 to move to 1.6.17. This source review establishes eligibility only. The [Release build record](STATUS.md) distinguishes packaging checks from hardware results.

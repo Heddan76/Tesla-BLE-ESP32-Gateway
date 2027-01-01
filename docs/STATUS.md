@@ -73,6 +73,16 @@ Tre ytterligare USB-omstarter följdes i minst 63 sekunder vardera. Vid varje st
 
 Serieloggen visade det kända startavbrottet i alla tre proven. Länken rapporterades ned 6,000 s efter första länken och upp igen 2,000 s senare. Inga ytterligare länkavbrott eller spontana omstarter observerades under mätperioderna.
 
-### Ny adress för OTA efter namnbytet
+### OTA efter namnbytet – reservkortet den 1 januari 2027
 
-Release och Development använder nu sökvägarna i [OTA-guiden](OTA.md). Tidigare hårdvaruprov avser den gamla adressen. Den nya adressen behöver verifieras på reservkortet efter lokal uppdatering. Inget kanalpaket har publicerats.
+[Byggkörning 2](https://github.com/Heddan76/Tesla-BLE-ESP32-Gateway/actions/runs/53135297692) för `5e6a71f` klarade referensbygget, Olimex-bygget och Ethernet-testet. Olimex-profilen och intern EMAC var aktiverade. Partitionstabellen matchade den tidigare installationen. Båda kanalernas manifest- och appadresser fanns i binären. Den tidigare reposökvägen saknades.
+
+| Identitet för testbygget 1.6.16 | SHA-256 |
+| --- | --- |
+| Osignerad app, 1 703 936 byte | `f00de6b9a8f8fe610be15034eb2cf606106dc2119772bd4655f1db1fa6d3719b` |
+| Lokalt signerad app, 1 708 032 byte | `2034bdadeff166de1cabb6871b3df228508dbc6634e9573406c498a123b35b8a` |
+| ELF enligt både byggfil och körande app | `ca0fd5fa71d331dd4f6f468d7a5745ec3894dba00ac363941d97b1c0be6c38ce` |
+
+Signaturerna för återgångsappen och testappen verifierades före lokal OTA i Development. Kortet startade med ny ELF-identitet trots oförändrat versionsnummer. Uppstartskontrollen gick från `pending_verify` till `stable`, observerat vid 98 sekunders upptid. Ethernet visade 100 Mbit/s full duplex, BLE-skanning var aktiv och webbgränssnittets startsida svarade. Nyckelidentitet och kontrollerade inställningar var oförändrade. Kortet förblev oparkopplat.
+
+Diagnostiken visade [projektets nya sökvägar](OTA.md) för både Development och Release. Ingen annan källa observerades. Båda versionskontrollerna gav `could not reach update server`. Separata anonyma anrop gav HTTP 404 för båda manifesten. Repot var privat utan publicerade kanalpaket. Release återställdes. Adressvalet är verifierat. Hämtning av ett giltigt manifest och installation via nätkanalen återstår.

@@ -72,3 +72,7 @@ Lokal OTA i Development installerade enbart appen. **1.6.16** gick från `pendin
 Tre ytterligare USB-omstarter följdes i minst 63 sekunder vardera. Vid varje start verifierades nytt uppstarts-ID, rätt ELF-hash, `stable`, Release, Ethernet 100 Mbit/s full duplex och aktiv BLE-skanning. Webbgränssnittets startsida svarade med HTML och HTTP 200 vid samtliga 30 stickprov från 15 sekunder efter omstart. Nyckelfingeravtryck, identitetsstatus, VIN-fält, parkopplingsstatus, Wi-Fi-status och exponerade konfigurationsflaggor för MQTT, TLS och syslog var oförändrade. Kortet förblev oparkopplat.
 
 Serieloggen visade det kända startavbrottet i alla tre proven. Länken rapporterades ned 6,000 s efter första länken och upp igen 2,000 s senare. Inga ytterligare länkavbrott eller spontana omstarter observerades under mätperioderna.
+
+### Ny adress för OTA efter namnbytet
+
+Release och Development använder nu sökvägarna i [OTA-guiden](OTA.md). Tidigare hårdvaruprov avser den gamla adressen. Den nya adressen behöver verifieras på reservkortet efter lokal uppdatering. Inget kanalpaket har publicerats.

@@ -1,4 +1,4 @@
-# Tesla BLE Gateway för Olimex
+# Tesla BLE ESP32 Gateway för Olimex
 
 En kortanpassning av [tesla-key-esp32](https://github.com/0Bu/tesla-key-esp32) som låter **Olimex ESP32-POE-ISO-EA-IND Rev.O** kommunicera med bilen via Bluetooth och med det lokala nätverket via Ethernet. En enda nätverkskabel ger både ström och nätverk via PoE.
 

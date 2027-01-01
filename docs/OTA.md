@@ -4,7 +4,7 @@
 
 ## Kanaler
 
-Kortprofilen `CONFIG_TESLA_ETH_OLIMEX_REV_O=y` hämtar filer över HTTPS från `raw.githubusercontent.com/Heddan76/tesla-ble-gateway/main/`. Samma webbknappar används som tidigare.
+Kortprofilen `CONFIG_TESLA_ETH_OLIMEX_REV_O=y` hämtar filer över HTTPS från `raw.githubusercontent.com/Heddan76/Tesla-BLE-ESP32-Gateway/main/`. Samma webbknappar används som tidigare.
 
 | Kanal | Katalog på main | Versionsformat |
 | --- | --- | --- |
@@ -16,6 +16,8 @@ Varje katalog innehåller `manifest.json`, `changelog.json` och den signerade ap
 Källan måste vara anonymt läsbar. Om repot är privat eller kanalen saknar filer misslyckas nätkontrollen utan att byta till originalprojektet. Lägg aldrig en GitHub-token i firmware. Kortet kan fortfarande ta emot lokala signerade uppladdningar i Development.
 
 ## Första övergången
+
+Äldre Olimex-byggen kan peka på ett tidigare reponamn. Eftersom klienten avvisar omdirigeringar behöver dessa kort en lokalt signerad uppdatering via Development för att byta adress. Kontrollera ELF-identiteten även när versionsnumret är oförändrat.
 
 1. Använd reservkortet. Säkra tidigare fungerande signerad app, konfiguration och en verifierad lokal återställningsväg före provet. Kontrollera kortrevision och partitionstabell.
 2. Bygg med [Olimex-profilen](../.github/workflows/esp32-build.yml) och kontrollera att både kortprofilen och intern EMAC är aktiverade. Välj ett unikt versionsnummer för varje ny utgåva. Det befintliga jämförelsebygget använder 1.6.16 och ger osignerade filer.

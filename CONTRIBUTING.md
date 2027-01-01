@@ -1,4 +1,4 @@
-# Bidra till Tesla BLE Gateway
+# Bidra till Tesla BLE ESP32 Gateway
 
 Beskriv problemet, kortets exakta modell och revision samt vilken version av originalprojektet du använder. Håll ändringen avgränsad. Generella BLE-ändringar hör i första hand hemma i [originalprojektet](https://github.com/0Bu/tesla-key-esp32).
 

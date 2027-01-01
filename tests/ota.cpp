@@ -15,7 +15,7 @@ static bool accepts(const std::string& text) {
 }
 
 int main() {
-    const std::string base = "https://raw.githubusercontent.com/Heddan76/tesla-ble-gateway/main/ota/olimex-rev-o/";
+    const std::string base = "https://raw.githubusercontent.com/Heddan76/Tesla-BLE-ESP32-Gateway/main/ota/olimex-rev-o/";
     for (auto ch : {OtaChannel::Release, OtaChannel::Dev}) {
         const auto* f = tk::olimex::feed(0, ch);
         const auto path = base + (ch == OtaChannel::Dev ? "dev/" : "release/");

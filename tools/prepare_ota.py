@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 
 BOARD = "olimex-esp32-poe-iso-ea-ind-rev-o"
-ROOT = b"https://raw.githubusercontent.com/Heddan76/tesla-ble-gateway/main/ota/olimex-rev-o/"
+ROOT = b"https://raw.githubusercontent.com/Heddan76/Tesla-BLE-ESP32-Gateway/main/ota/olimex-rev-o/"
 APP = "olimex-rev-o.bin"
 
 

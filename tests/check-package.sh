@@ -18,7 +18,7 @@ blob[80:95] = b"tesla-key-esp32"
 blob[176:208] = bytes(range(32))
 for channel in ("release", "dev"):
     for file in ("manifest.json", "olimex-rev-o.bin"):
-        blob.extend(f"https://raw.githubusercontent.com/Heddan76/tesla-ble-gateway/main/ota/olimex-rev-o/{channel}/{file}\0".encode())
+        blob.extend(f"https://raw.githubusercontent.com/Heddan76/Tesla-BLE-ESP32-Gateway/main/ota/olimex-rev-o/{channel}/{file}\0".encode())
 (out / "test.bin").write_bytes(blob)
 (out / "notes").write_text("Test")
 PY

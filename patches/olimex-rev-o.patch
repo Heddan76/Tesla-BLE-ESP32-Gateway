@@ -346,7 +346,7 @@ index 0000000..76be8c7
 +namespace tk::olimex {
 +// The manifest selects no URLs. Even development builds use the board repository.
 +struct Feed { const char* manifest; const char* image; };
-+#define OLIMEX_ROOT "https://raw.githubusercontent.com/Heddan76/tesla-ble-gateway/main/ota/olimex-rev-o/"
++#define OLIMEX_ROOT "https://raw.githubusercontent.com/Heddan76/Tesla-BLE-ESP32-Gateway/main/ota/olimex-rev-o/"
 +#define OLIMEX_APP "olimex-rev-o.bin"
 +inline constexpr Feed release{OLIMEX_ROOT "release/manifest.json", OLIMEX_ROOT "release/" OLIMEX_APP};
 +inline constexpr Feed dev{OLIMEX_ROOT "dev/manifest.json", OLIMEX_ROOT "dev/" OLIMEX_APP};

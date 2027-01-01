@@ -75,3 +75,7 @@ Use A1–A8 to confirm outstanding board details, automatic SoC, freshness and w
 ## Upgrade note — 2027-01-01
 
 See the [v1.6.17 decision](DECISIONS.md). Verify the existing signer before planning an OTA migration. Test A7 with the actual Development offer and check that any configured MQTTS connection resumes after the update. A previous board's local upload result does not establish trust on another board.
+
+### A7 partial result — 2027-01-01
+
+[Development network installation](STATUS.md) passed on a paired board after USB signer migration. Release download, rejection cases, MQTTS resumption and A8 recovery still need separate tests.

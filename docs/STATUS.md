@@ -12,7 +12,7 @@ The [bench record](BUILD_ESP32.md) covers ESP32-POE-ISO-EA-IND Rev.O, 4 MiB flas
 
 - Measure memory and link stability under concurrent Ethernet and paired BLE traffic. The initial board build exceeded the generic ESP32 size budget.
 - Test local HTTPS, authentication, key protection, USB recovery, interrupted updates and rejection of incorrect boards and signatures. See [acceptance tests](FEASIBILITY.md).
-- Verify download, installation, reboot and running ELF identity through the [network OTA source](OTA.md).
+- Repeat the [network OTA test](OTA.md) with a future Release package.
 
 ## Initial review — 2026-12-30
 
@@ -84,4 +84,18 @@ Diagnostics showed the [new paths](OTA.md) in both channels with no other source
 
 ## Candidate based on upstream v1.6.17
 
-The [pinned source](SOURCES.md) is now v1.6.17. The rebased patch applies cleanly and retains the same added and removed code lines. Earlier hardware results above are for 1.6.16 or earlier. The 1.6.17-dev.1 candidate requires separate build and hardware verification.
+The [pinned source](SOURCES.md) is now v1.6.17. The rebased patch applies cleanly and retains the same added and removed code lines. Earlier hardware results above are for 1.6.16 or earlier. Both reference and Olimex jobs passed in runs 4 and [5](https://github.com/Heddan76/Tesla-BLE-ESP32-Gateway/actions/runs/53146781449) at `5b226bb`. The two unsigned Olimex apps matched.
+
+### Development network OTA on a paired Rev.O — 2027-01-01
+
+The owner approved USB migration and a public Development test. The previous installation used a different signer. We saved the old signed app and checked its embedded signature. After checking the bootloader, partition table and device identity, we wrote the signed run 2 app to ota_0 and verified it before clearing the OTA selector. No NVS, partition table, bootloader or eFuse writes were requested. The first HTTP probe timed out during startup. The next confirmed the run 2 ELF and stable status.
+
+The temporary unsigned artifact was removed after verification. All three [Development files](../ota/olimex-rev-o/dev/) downloaded anonymously and matched the staged files. The device offered the expected version, size and hashes. We accepted the offer over Ethernet. Relative to update start, download reached 98% at 49 s, the rebooted board reported pending_verify at 63 s and stable at 154 s.
+
+| 1.6.17-dev.1 | SHA-256 |
+| --- | --- |
+| Unsigned | `2d0e72464049a9355136ca29faa03092de91689b48975fdbe9fd35f3f7661d57` |
+| Signed, 1,708,032 bytes | `47cc86e191fb29b922ed09731a7a8158b3dc505fcbc1e90f531c01cf94ad1d97` |
+| Offered and running ELF | `8951aa350a5cd98153d103a6f3c3f4b402c8de7837542434fe83008b5d242a5c` |
+
+The web page responded, Ethernet reported 100 Mbit/s full duplex and BLE was connected. Pairing, vehicle identity, key fingerprint and creation and pairing timestamps matched. Release was selected again. The installed app remains a Development build. No Release package was published. MQTT was unconfigured. Charging telemetry and long-term stability remain untested.

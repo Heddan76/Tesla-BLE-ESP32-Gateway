@@ -4,7 +4,7 @@ The initial comparison covers 1.5.0. For 1.6.16 see the [OTA test](#ota-from-150
 
 ## Build inputs
 
-The baseline used unmodified [upstream](https://github.com/0Bu/tesla-key-esp32/tree/b03b78047c1b934c876ea0e4d7ff642b480159aa) commit `b03b78047c1b934c876ea0e4d7ff642b480159aa`. The current patch targets 1.6.16. The original workflow and logs are in the private project backup. Upstream includes source, AGPL v3 and third-party notices. Both builds used classic `esp32`, upstream's digest-pinned ESP-IDF v6.1.1 container and `scripts/idf-docker.sh`. GitHub Actions provided Linux and Docker for the Windows development environment.
+The baseline used unmodified [upstream](https://github.com/0Bu/tesla-key-esp32/tree/b03b78047c1b934c876ea0e4d7ff642b480159aa) commit `b03b78047c1b934c876ea0e4d7ff642b480159aa`. The current patch targets 1.6.17. Measurements below describe earlier builds. The original workflow and logs are in the private project backup. Upstream includes source, AGPL v3 and third-party notices. Both builds used classic `esp32`, upstream's digest-pinned ESP-IDF v6.1.1 container and `scripts/idf-docker.sh`. GitHub Actions provided Linux and Docker for the Windows development environment.
 
 ## Board adaptation
 

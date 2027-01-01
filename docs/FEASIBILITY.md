@@ -71,3 +71,7 @@ The ESPHome reference schedules one classic ESP32 BLE connection at a time with 
 ## Remaining decisions
 
 Use A1–A8 to confirm outstanding board details, automatic SoC, freshness and wake behavior. Select administration and direct-access protections, verify flash encryption, Secure Boot and USB recovery, and establish the OTA trust chain. Review the [decision log](DECISIONS.md) before implementation.
+
+## Upgrade note — 2027-01-01
+
+See the [v1.6.17 decision](DECISIONS.md). Verify the existing signer before planning an OTA migration. Test A7 with the actual Development offer and check that any configured MQTTS connection resumes after the update. A previous board's local upload result does not establish trust on another board.

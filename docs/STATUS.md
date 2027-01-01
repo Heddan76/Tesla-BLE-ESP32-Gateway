@@ -81,3 +81,7 @@ All three serial logs reported link loss 6.000 s after first link and recovery 2
 Both the fallback and test app signatures passed verification before local Development OTA. Despite the unchanged version, the board booted with the new ELF. Verification went from `pending_verify` to `stable`, observed at 98 s. Ethernet reported 100 Mbit/s full duplex, BLE scanning was active and the web page responded. Key identity and checked settings persisted. The board remained unpaired.
 
 Diagnostics showed the [new paths](OTA.md) in both channels with no other source observed. Both checks returned `could not reach update server`. Anonymous requests returned HTTP 404 for both manifests while the repository was private with no published packages. Release was restored. Endpoint selection is verified. Download and installation through a valid network manifest remain untested.
+
+## Candidate based on upstream v1.6.17
+
+The [pinned source](SOURCES.md) is now v1.6.17. The rebased patch applies cleanly and retains the same added and removed code lines. Earlier hardware results above are for 1.6.16 or earlier. The 1.6.17-dev.1 candidate requires separate build and hardware verification.

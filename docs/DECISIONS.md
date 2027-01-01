@@ -37,3 +37,9 @@ Direct GitHub downloads need public access. A local HTTPS repository is an alter
 ## Publication preparation — 2027-01-01
 
 The owner approved English documentation, explicit security warnings and manual opt-in for uploading unsigned build files. Automatic builds still compile both profiles. Local HTTPS is planned. The choice of TLS endpoint is open.
+
+## Upstream v1.6.17 and attribution — 2027-01-01
+
+Use [v1.6.17](https://github.com/0Bu/tesla-key-esp32/releases/tag/v1.6.17), the latest stable release at review time. Prefer it over unreleased main commits for a paired board. The Development candidate is 1.6.17-dev.1. Upstream changes include MQTT transport defaults, MQTTS memory handling during OTA and syslog reachability. Recheck MQTT settings, update admission and reconnection on each upgrade.
+
+Rebase the existing six-file patch around the new MQTT include. Keep upstream's MQTTS pause and resume logic intact. Preserve UI credits, upstream license and notices. No new changes to BLE, vehicle commands, HTTP or key handling. For signed builds without an eFuse trust anchor, [the running image determines the OTA signer](https://github.com/0Bu/tesla-key-esp32/blob/62500d3630760277e1189bfa479925e70b81193a/docs/SECURITY.md#ota-self-update). Plan an app-only USB migration if that signing key is unavailable. Do not erase NVS.

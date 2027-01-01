@@ -25,8 +25,8 @@ jobs:
       matrix:
         variant: [reference, olimex]
     env:
-      UPSTREAM_SHA: 62500d3630760277e1189bfa479925e70b81193a
-      DISPLAY_VERSION: 1.6.16
+      UPSTREAM_SHA: 949ba1322f7eb4742fd411f4e596d7711ebbc933
+      DISPLAY_VERSION: 1.6.17-dev.1
       VARIANT: ${{ matrix.variant }}
     steps:
       - name: Make room for the ESP-IDF image on the disposable GitHub runner

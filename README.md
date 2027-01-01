@@ -7,6 +7,10 @@ Connect a Tesla over Bluetooth Low Energy (BLE) to a wired network using an **Ol
 
 This experimental hobby project provides source code and test results. There is no stable firmware release, support commitment or guaranteed update schedule. Read the [security notes](SECURITY.md) before connecting hardware.
 
+## Credits and acknowledgements
+
+Thank you to [0Bu](https://github.com/0Bu) and everyone who contributes to [tesla-key-esp32](https://github.com/0Bu/tesla-key-esp32). Their work provides vehicle pairing, BLE communication, telemetry, the web interface and the OTA update system. This independent adaptation adds Ethernet support for the Olimex PoE board and selects board-specific update channels. See [NOTICE](NOTICE) and [sources and licenses](docs/SOURCES.md).
+
 ## What has been tested?
 
 | Feature | Evidence and limits |
@@ -24,7 +28,7 @@ From the root of a fresh clone, use Git, Python 3 and a C++ compiler. These comm
 
 ```sh
 git clone https://github.com/0Bu/tesla-key-esp32.git upstream
-git -C upstream checkout --detach 62500d3630760277e1189bfa479925e70b81193a
+git -C upstream checkout --detach 949ba1322f7eb4742fd411f4e596d7711ebbc933
 git -C upstream apply --check ../patches/olimex-rev-o.patch
 git -C upstream apply ../patches/olimex-rev-o.patch
 git -C upstream diff --check

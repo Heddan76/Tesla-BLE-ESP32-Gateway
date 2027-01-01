@@ -3,7 +3,7 @@
 > [!WARNING]
 > **Use an isolated test network.** The web interface and HTTP API have no login or transport encryption. Anyone who can reach the gateway can change settings, initiate firmware updates and, after pairing, send vehicle commands. Keep the gateway off the public internet.
 
-The gateway can hold a digital vehicle key. Restrict network access to trusted clients. Host and Origin checks do not authenticate a user. A firmware signature verifies the image, not the person requesting installation. See the [upstream security model](https://github.com/0Bu/tesla-key-esp32/blob/62500d3630760277e1189bfa479925e70b81193a/docs/SECURITY.md).
+The gateway can hold a digital vehicle key. Restrict network access to trusted clients. Host and Origin checks do not authenticate a user. A firmware signature verifies the image, not the person requesting installation. See the [upstream security model](https://github.com/0Bu/tesla-key-esp32/blob/949ba1322f7eb4742fd411f4e596d7711ebbc933/docs/SECURITY.md).
 
 ## Local access and updates
 

@@ -1,0 +1,13 @@
+Tesla BLE ESP32 Gateway for Olimex
+Independent modifications by Heddan76, 2027-01-01. GNU AGPL version 3.
+Based on tesla-key-esp32 v1.6.17 by 0Bu and contributors.
+https://github.com/0Bu/tesla-key-esp32/tree/949ba1322f7eb4742fd411f4e596d7711ebbc933
+
+Changes cover Olimex Rev.O Ethernet startup and cleanup, board configuration,
+and project-specific OTA sources. The upstream BLE client, web interface,
+vehicle pairing, telemetry and OTA implementation remain the foundation.
+
+Preserve upstream copyright and license notices and any applicable third-party
+notices when redistributing. See LICENSE and docs/SOURCES.md.
+Upstream also credits TeslaBleHttpProxy for inspiration:
+https://github.com/wimaha/TeslaBleHttpProxy

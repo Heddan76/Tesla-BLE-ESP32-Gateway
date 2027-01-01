@@ -1,0 +1,28 @@
+# Lokala källkopior och ESP-IDF-byggen
+/upstream/
+build/
+managed_components/
+sdkconfig
+sdkconfig.old
+*.bin
+!/ota/olimex-rev-o/release/olimex-rev-o.bin
+!/ota/olimex-rev-o/dev/olimex-rev-o.bin
+*.elf
+*.map
+
+# Lokala hemligheter och testdata
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.der
+secrets/
+private/
+*.log
+*.pcap
+*.pcapng
+*.dump
+__pycache__/

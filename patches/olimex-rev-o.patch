@@ -1,0 +1,484 @@
+diff --git a/main/Kconfig.projbuild b/main/Kconfig.projbuild
+index 9587846..d23fda4 100644
+--- a/main/Kconfig.projbuild
++++ b/main/Kconfig.projbuild
+@@ -129,11 +129,17 @@ menu "Tesla Key Configuration"
+     # panel clock IS the W5500's SCK pin (see tk::board_is_t_dongle_s3()).
+     # ESP-IDF 6 ships the W5500 MAC/PHY driver as the espressif/w5500 managed component, which
+     # main/idf_component.yml resolves for esp32s3 only; the option therefore exists only there.
++    config TESLA_ETH_OLIMEX_REV_O
++        bool "Olimex ESP32-POE-ISO-EA-IND Rev.O Ethernet"
++        depends on IDF_TARGET_ESP32
++        default n
++        select TESLA_ETH_ENABLED
++        select ETH_USE_ESP32_EMAC
++
+     config TESLA_ETH_ENABLED
+-        bool "Enable Ethernet (W5500 over SPI)"
+-        depends on IDF_TARGET_ESP32S3
++        bool "Enable Ethernet (W5500 over SPI)" if IDF_TARGET_ESP32S3
+         default n
+-        select ETH_USE_SPI_ETHERNET
++        select ETH_USE_SPI_ETHERNET if IDF_TARGET_ESP32S3
+         help
+             Compile in an SPI Ethernet transport (WIZnet W5500 in MAC-RAW mode) as an
+             alternative to WiFi. At boot the firmware probes for the controller; only a board
+@@ -150,27 +156,27 @@ menu "Tesla Key Configuration"
+     # configuring custom pins here prepends them as the primary candidate.
+     config TESLA_ETH_SPI_SCLK
+         int "W5500 SPI SCLK GPIO"
+-        depends on TESLA_ETH_ENABLED
++        depends on TESLA_ETH_ENABLED && IDF_TARGET_ESP32S3
+         range 0 48
+         default 5
+     config TESLA_ETH_SPI_CS
+         int "W5500 SPI CS GPIO"
+-        depends on TESLA_ETH_ENABLED
++        depends on TESLA_ETH_ENABLED && IDF_TARGET_ESP32S3
+         range 0 48
+         default 6
+     config TESLA_ETH_SPI_MISO
+         int "W5500 SPI MISO GPIO"
+-        depends on TESLA_ETH_ENABLED
++        depends on TESLA_ETH_ENABLED && IDF_TARGET_ESP32S3
+         range 0 48
+         default 7
+     config TESLA_ETH_SPI_MOSI
+         int "W5500 SPI MOSI GPIO"
+-        depends on TESLA_ETH_ENABLED
++        depends on TESLA_ETH_ENABLED && IDF_TARGET_ESP32S3
+         range 0 48
+         default 8
+     config TESLA_ETH_SPI_CLOCK_MHZ
+         int "W5500 SPI clock (MHz)"
+-        depends on TESLA_ETH_ENABLED
++        depends on TESLA_ETH_ENABLED && IDF_TARGET_ESP32S3
+         range 4 40
+         default 20
+         help
+@@ -180,7 +186,7 @@ menu "Tesla Key Configuration"
+ 
+     config TESLA_ETH_POLL_MS
+         int "W5500 poll period (ms) — no INT line is routed"
+-        depends on TESLA_ETH_ENABLED
++        depends on TESLA_ETH_ENABLED && IDF_TARGET_ESP32S3
+         range 1 100
+         default 10
+         help
+diff --git a/main/net.cpp b/main/net.cpp
+index 51cdad1..bc9c8c3 100644
+--- a/main/net.cpp
++++ b/main/net.cpp
+@@ -39,12 +39,17 @@
+ #include "sdkconfig.h"
+ 
+ #if CONFIG_TESLA_ETH_ENABLED
+-#include "driver/spi_master.h"
+ #include "esp_eth.h"
++#if CONFIG_TESLA_ETH_OLIMEX_REV_O
++#include "driver/gpio.h"
++#include "esp_eth_mac_esp.h"
++#else
++#include "driver/spi_master.h"
+ // ESP-IDF 6 moved the W5500 driver into the espressif/w5500 managed component.
+ #include "esp_eth_mac_w5500.h"
+ #include "esp_eth_phy_w5500.h"
+ #endif
++#endif
+ 
+ #include "board.hpp"
+ #include "boot_fatal.hpp"
+@@ -528,8 +533,8 @@ const char* net_wifi_standard() {
+          : ap.phy_11b  ? "802.11b" : nullptr;
+ }
+ 
+-// ── Ethernet (W5500 over SPI) ─────────────────────────────────────────────────
+-// Compiled in only where CONFIG_TESLA_ETH_ENABLED is set (esp32s3 today). Everything below is
++// ── Ethernet ─────────────────────────────────────────────────
++// Compiled in when CONFIG_TESLA_ETH_ENABLED is set. Everything below is
+ // #if'd out otherwise, and the two accessors fall back to "no wire" — which keeps every caller
+ // above the seam free of #ifdefs.
+ #if CONFIG_TESLA_ETH_ENABLED
+@@ -578,12 +583,25 @@ static esp_netif_t*     s_eth_netif  = nullptr;
+ static esp_netif_t* s_eth_netif_ptr() { return s_eth_netif; }
+ static esp_eth_netif_glue_handle_t s_eth_glue = nullptr;
+ static EventGroupHandle_t s_eth_events = nullptr;
+-static bool s_spi_bus_up = false;
+ static std::atomic<bool> s_eth_link{false};
++static void eth_event_handler(void*, esp_event_base_t, int32_t, void*);
++
++#if CONFIG_TESLA_ETH_OLIMEX_REV_O
++// Rev.O EA-IND, U4 LAN8710AI. GPIO12 switches PHY power, active high.
++static constexpr gpio_num_t kOlimexPhyPower = GPIO_NUM_12;
++static bool s_olimex_phy_power_owned = false;
++
++static bool eth_release_olimex_phy() {
++    if (!s_olimex_phy_power_owned) return true;
++    if (gpio_set_level(kOlimexPhyPower, 0) != ESP_OK) return false;
++    s_olimex_phy_power_owned = false;
++    return true;
++}
++#else
++static bool s_spi_bus_up = false;
+ static EthSpiCandidate s_latched_eth_pins = {};
+ 
+ static spi_host_device_t eth_spi_host();
+-static void eth_event_handler(void*, esp_event_base_t, int32_t, void*);
+ 
+ // net_eth_probe() deliberately retains the bus for the driver.  Any later construction failure
+ // must give it back or the WiFi/setup fallback inherits claimed pins and a retry would mistake the
+@@ -600,6 +618,8 @@ static bool eth_release_spi_bus() {
+     return true;
+ }
+ 
++#endif
++
+ struct EthStartupResources {
+     EventGroupHandle_t events = nullptr;
+     esp_netif_t* netif = nullptr;
+@@ -623,7 +643,7 @@ static bool eth_cleanup_startup(EthStartupResources& r) {
+         if (r.handle) {
+             const esp_err_t err = esp_eth_stop(r.handle);
+             if (err != ESP_OK) {
+-                ESP_LOGE(TAG, "W5500 partial driver stop failed: %s", esp_err_to_name(err));
++                ESP_LOGE(TAG, "Ethernet partial driver stop failed: %s", esp_err_to_name(err));
+             }
+         }
+         return false;
+@@ -637,7 +657,7 @@ static bool eth_cleanup_startup(EthStartupResources& r) {
+         const esp_err_t err = esp_event_handler_unregister(
+             IP_EVENT, IP_EVENT_ETH_LOST_IP, eth_event_handler);
+         if (err != ESP_OK) {
+-            ESP_LOGE(TAG, "W5500 IP-lost handler unregister failed: %s", esp_err_to_name(err));
++            ESP_LOGE(TAG, "Ethernet IP-lost handler unregister failed: %s", esp_err_to_name(err));
+             return false;
+         }
+         r.ip_lost_handler_registered = false;
+@@ -646,7 +666,7 @@ static bool eth_cleanup_startup(EthStartupResources& r) {
+         const esp_err_t err = esp_event_handler_unregister(
+             IP_EVENT, IP_EVENT_ETH_GOT_IP, eth_event_handler);
+         if (err != ESP_OK) {
+-            ESP_LOGE(TAG, "W5500 IP handler unregister failed: %s", esp_err_to_name(err));
++            ESP_LOGE(TAG, "Ethernet IP handler unregister failed: %s", esp_err_to_name(err));
+             return false;
+         }
+         r.ip_handler_registered = false;
+@@ -655,7 +675,7 @@ static bool eth_cleanup_startup(EthStartupResources& r) {
+         const esp_err_t err = esp_event_handler_unregister(
+             ETH_EVENT, ESP_EVENT_ANY_ID, eth_event_handler);
+         if (err != ESP_OK) {
+-            ESP_LOGE(TAG, "W5500 event handler unregister failed: %s", esp_err_to_name(err));
++            ESP_LOGE(TAG, "Ethernet event handler unregister failed: %s", esp_err_to_name(err));
+             return false;
+         }
+         r.eth_handler_registered = false;
+@@ -676,7 +696,7 @@ static bool eth_cleanup_startup(EthStartupResources& r) {
+     if (r.glue) {
+         const esp_err_t err = esp_eth_del_netif_glue(r.glue);
+         if (err != ESP_OK) {
+-            ESP_LOGE(TAG, "W5500 netif glue release failed: %s", esp_err_to_name(err));
++            ESP_LOGE(TAG, "Ethernet netif glue release failed: %s", esp_err_to_name(err));
+             return false;
+         }
+         r.glue = nullptr;
+@@ -686,7 +706,7 @@ static bool eth_cleanup_startup(EthStartupResources& r) {
+     if (r.handle) {
+         const esp_err_t err = esp_eth_driver_uninstall(r.handle);
+         if (err != ESP_OK) {
+-            ESP_LOGE(TAG, "W5500 driver uninstall failed: %s", esp_err_to_name(err));
++            ESP_LOGE(TAG, "Ethernet driver uninstall failed: %s", esp_err_to_name(err));
+             return false;
+         }
+         r.handle = nullptr;
+@@ -694,7 +714,7 @@ static bool eth_cleanup_startup(EthStartupResources& r) {
+     if (r.mac) {
+         const esp_err_t err = r.mac->del(r.mac);
+         if (err != ESP_OK) {
+-            ESP_LOGE(TAG, "W5500 MAC release failed: %s", esp_err_to_name(err));
++            ESP_LOGE(TAG, "Ethernet MAC release failed: %s", esp_err_to_name(err));
+             return false;
+         }
+         r.mac = nullptr;
+@@ -702,7 +722,7 @@ static bool eth_cleanup_startup(EthStartupResources& r) {
+     if (r.phy) {
+         const esp_err_t err = r.phy->del(r.phy);
+         if (err != ESP_OK) {
+-            ESP_LOGE(TAG, "W5500 PHY release failed: %s", esp_err_to_name(err));
++            ESP_LOGE(TAG, "Ethernet PHY release failed: %s", esp_err_to_name(err));
+             return false;
+         }
+         r.phy = nullptr;
+@@ -715,7 +735,11 @@ static bool eth_cleanup_startup(EthStartupResources& r) {
+         vEventGroupDelete(r.events);
+         r.events = nullptr;
+     }
++#if CONFIG_TESLA_ETH_OLIMEX_REV_O
++    return eth_release_olimex_phy();
++#else
+     return eth_release_spi_bus();
++#endif
+ }
+ 
+ static bool eth_startup_fallback(EthStartupResources& r) {
+@@ -729,6 +753,13 @@ static bool eth_startup_fallback(EthStartupResources& r) {
+     boot_fatal(component);
+ }
+ 
++#if CONFIG_TESLA_ETH_OLIMEX_REV_O
++bool net_eth_probe() {
++    // The board profile explicitly selects the soldered PHY.
++    s_eth_present.store(true);
++    return true;
++}
++#else
+ // The W5500's identity register. VERSIONR lives at 0x0039 of the Common Register block and
+ // reads a fixed 0x04 on every part — the only positive way to tell "a W5500 is wired to these
+ // pins" from "these pins are floating". A floating MISO reads 0x00 or 0xFF, so the check has no
+@@ -854,6 +885,8 @@ bool net_eth_probe() {
+     return false;
+ }
+ 
++#endif
++
+ static const int ETH_GOT_IP_BIT = BIT0;
+ 
+ // Does the PHY report a negotiated link? Distinct from holding a LEASE, and the distinction is
+@@ -903,12 +936,13 @@ static void eth_event_handler(void*, esp_event_base_t base, int32_t event_id, vo
+ bool net_start_eth() {
+     if (!net_eth_probe()) return false;
+ 
+-    // The probe ran before esp-netif by design and retained SPI ownership.  Observe substrate
+-    // failure here so that ownership can still be unwound before boot_fatal parks a valid image.
++    // The SPI probe can retain transport resources before esp-netif is ready.
+     const char* substrate_component = nullptr;
+     const esp_err_t substrate_err = net_init_substrate(&substrate_component);
+     if (substrate_err != ESP_OK) {
++#if !CONFIG_TESLA_ETH_OLIMEX_REV_O
+         if (!eth_release_spi_bus()) boot_fatal("Ethernet startup cleanup");
++#endif
+         net_boot_require(substrate_err, substrate_component);
+     }
+ 
+@@ -935,6 +969,33 @@ bool net_start_eth() {
+     if (esp_netif_set_hostname(r.netif, kDeviceHostname) != ESP_OK)
+         ESP_LOGW(TAG, "could not set DHCP hostname '%s'", kDeviceHostname);
+ 
++#if CONFIG_TESLA_ETH_OLIMEX_REV_O
++    // Set the output latch low before enabling output on this strapping pin.
++    if (gpio_set_level(kOlimexPhyPower, 0) != ESP_OK ||
++        gpio_set_direction(kOlimexPhyPower, GPIO_MODE_OUTPUT) != ESP_OK) {
++        ESP_LOGE(TAG, "Olimex PHY power GPIO configuration failed");
++        return eth_startup_fallback(r);
++    }
++    s_olimex_phy_power_owned = true;
++    vTaskDelay(pdMS_TO_TICKS(20));
++    if (gpio_set_level(kOlimexPhyPower, 1) != ESP_OK) {
++        ESP_LOGE(TAG, "Olimex PHY power enable failed");
++        return eth_startup_fallback(r);
++    }
++    vTaskDelay(pdMS_TO_TICKS(50));
++
++    eth_mac_config_t mac_cfg = ETH_MAC_DEFAULT_CONFIG();
++    eth_esp32_emac_config_t emac = ETH_ESP32_EMAC_DEFAULT_CONFIG();
++    emac.smi_gpio.mdc_num = 23;
++    emac.smi_gpio.mdio_num = 18;
++    emac.clock_config.rmii.clock_mode = EMAC_CLK_OUT;
++    emac.clock_config.rmii.clock_gpio = 17;
++    eth_phy_config_t phy_cfg = ETH_PHY_DEFAULT_CONFIG();
++    phy_cfg.phy_addr = 0;
++    phy_cfg.reset_gpio_num = -1;  // GPIO12 is power enable, not PHY nRST.
++    r.mac = esp_eth_mac_new_esp32(&emac, &mac_cfg);
++    r.phy = esp_eth_phy_new_generic(&phy_cfg);
++#else
+     spi_device_interface_config_t devcfg = {};
+     devcfg.mode           = 0;
+     devcfg.clock_speed_hz = CONFIG_TESLA_ETH_SPI_CLOCK_MHZ * 1000 * 1000;
+@@ -959,15 +1020,16 @@ bool net_start_eth() {
+ 
+     r.mac = esp_eth_mac_new_w5500(&w5500_cfg, &mac_cfg);
+     r.phy = esp_eth_phy_new_w5500(&phy_cfg);
++#endif
+     if (!r.mac || !r.phy) {
+-        ESP_LOGE(TAG, "W5500 mac/phy alloc failed");
++        ESP_LOGE(TAG, "Ethernet mac/phy alloc failed");
+         return eth_startup_fallback(r);
+     }
+ 
+     esp_eth_config_t eth_cfg = ETH_DEFAULT_CONFIG(r.mac, r.phy);
+     esp_err_t err = esp_eth_driver_install(&eth_cfg, &r.handle);
+     if (err != ESP_OK) {
+-        ESP_LOGE(TAG, "W5500 driver install failed: %s", esp_err_to_name(err));
++        ESP_LOGE(TAG, "Ethernet driver install failed: %s", esp_err_to_name(err));
+         return eth_startup_fallback(r);
+     }
+ 
+@@ -980,12 +1042,12 @@ bool net_start_eth() {
+ 
+     r.glue = esp_eth_new_netif_glue(r.handle);
+     if (!r.glue) {
+-        ESP_LOGE(TAG, "W5500 netif glue allocation failed");
++        ESP_LOGE(TAG, "Ethernet netif glue allocation failed");
+         return eth_startup_fallback(r);
+     }
+     err = esp_netif_attach(r.netif, r.glue);
+     if (err != ESP_OK) {
+-        ESP_LOGE(TAG, "W5500 netif attach failed: %s", esp_err_to_name(err));
++        ESP_LOGE(TAG, "Ethernet netif attach failed: %s", esp_err_to_name(err));
+         return eth_startup_fallback(r);
+     }
+ 
+diff --git a/sdkconfig.olimex-rev-o b/sdkconfig.olimex-rev-o
+new file mode 100644
+index 0000000..28e33e1
+--- /dev/null
++++ b/sdkconfig.olimex-rev-o
+@@ -0,0 +1 @@
++CONFIG_TESLA_ETH_OLIMEX_REV_O=y
+diff --git a/main/olimex_ota.hpp b/main/olimex_ota.hpp
+new file mode 100644
+index 0000000..76be8c7
+--- /dev/null
++++ b/main/olimex_ota.hpp
+@@ -0,0 +1,27 @@
++#pragma once
++#include "ota_manifest.hpp"
++
++namespace tk::olimex {
++// The manifest selects no URLs. Even development builds use the board repository.
++struct Feed { const char* manifest; const char* image; };
++#define OLIMEX_ROOT "https://raw.githubusercontent.com/Heddan76/tesla-ble-gateway/main/ota/olimex-rev-o/"
++#define OLIMEX_APP "olimex-rev-o.bin"
++inline constexpr Feed release{OLIMEX_ROOT "release/manifest.json", OLIMEX_ROOT "release/" OLIMEX_APP};
++inline constexpr Feed dev{OLIMEX_ROOT "dev/manifest.json", OLIMEX_ROOT "dev/" OLIMEX_APP};
++inline constexpr const Feed* feed(unsigned pr, OtaChannel channel) noexcept {
++    if (pr != 0) return nullptr;
++    if (channel == OtaChannel::Release) return &release;
++    if (channel == OtaChannel::Dev) return &dev;
++    return nullptr;
++}
++
++// Called after inspect_ota_manifest has rejected duplicate root keys.
++inline bool inspect(const cJSON* root, OtaManifestImage& image) noexcept {
++    const auto* board = cJSON_GetObjectItemCaseSensitive(root, "board");
++    return cJSON_IsString(board) && board->valuestring &&
++           std::strcmp(board->valuestring, "olimex-esp32-poe-iso-ea-ind-rev-o") == 0 &&
++           inspect_ota_image(root, OLIMEX_APP, image) && image.has_elf_sha256;
++}
++#undef OLIMEX_APP
++#undef OLIMEX_ROOT
++} // namespace tk::olimex
+diff --git a/main/ota_coordinator.cpp b/main/ota_coordinator.cpp
+index 9b4b938..d0c4e1f 100644
+--- a/main/ota_coordinator.cpp
++++ b/main/ota_coordinator.cpp
+@@ -1,4 +1,7 @@
+ #include "ota_coordinator.hpp"
++#ifdef ESP_PLATFORM
++#include "sdkconfig.h"
++#endif
+ #include <algorithm>
+ #include <cstring>
+ 
+@@ -166,9 +169,14 @@ Outcome Coordinator::poll() noexcept {
+         }
+         if (!alive()) fail(Outcome::Deadline);
+         if (outcome_ == Outcome::Working && parse == ParseResult::Redirect) {
++#ifdef CONFIG_TESLA_ETH_OLIMEX_REV_O
++            // Direct raw URLs only. Do not follow a moved repository or a login redirect.
++            fail(Outcome::ProtocolError);
++#else
+             if (redirects_ >= 10 || !resolve_redirect(job_.url.data(), framing_->location_buffer()))
+                 fail(Outcome::ProtocolError);
+             else { ++redirects_; redirect_wait_ = true; job_.close_connection(); }
++#endif
+         } else if (outcome_ == Outcome::Working && parse == ParseResult::Complete) {
+             job_.close_connection();
+             if (image_) finish_image();
+diff --git a/main/ota_update.cpp b/main/ota_update.cpp
+index 14e0c18..b7cb50b 100644
+--- a/main/ota_update.cpp
++++ b/main/ota_update.cpp
+@@ -26,6 +26,12 @@
+ #include "logic/ota_changelog_range.hpp"
+ #include "ble_client.hpp"
+ #include "ota_manifest.hpp"
++#ifdef ESP_PLATFORM
++#include "sdkconfig.h"
++#endif
++#ifdef CONFIG_TESLA_ETH_OLIMEX_REV_O
++#include "olimex_ota.hpp"
++#endif
+ #include "platform.hpp"
+ #include "runtime_admission.hpp"
+ #include "task_config.hpp"
+@@ -723,9 +729,18 @@ static OtaCheckResult perform_check(OtaOperation& operation, unsigned pr_number)
+     copy_status_text(res.current, current.data());
+     const tk::OtaChannel channel = operation.channel;
+ 
++#ifdef CONFIG_TESLA_ETH_OLIMEX_REV_O
++    const auto* feed = tk::olimex::feed(pr_number, channel);
++    if (!feed) {
++        res.reason = "unsupported Olimex update channel or PR";
++        return res;
++    }
++    const char* manifest_url = feed->manifest;
++#else
+     std::string manifest_url_storage;
+     const char* manifest_url = tk::resolve_manifest_url_into(
+         pr_number, channel, CONFIG_TESLA_OTA_MANIFEST_URL, manifest_url_storage);
++#endif
+     ESP_LOGI(TAG, "checking %s (channel %s, running %s)", manifest_url,
+              tk::ota_channel_name(channel), res.current.data());
+ 
+@@ -762,7 +777,11 @@ static OtaCheckResult perform_check(OtaOperation& operation, unsigned pr_number)
+         tk::OtaManifestImage image;
+         if (parse_end != body.c_str() + body.size() ||
+             manifest.status != tk::OtaManifestInspectStatus::Valid || !manifest.value ||
++#ifdef CONFIG_TESLA_ETH_OLIMEX_REV_O
++            !tk::olimex::inspect(j.get(), image)) {
++#else
+             !tk::inspect_ota_image(j.get(), "tesla-key-esp32" TESLA_OTA_IMG_SUFFIX ".bin", image)) {
++#endif
+             res.ok     = false;
+             res.reason = "invalid update manifest";
+             return res;
+@@ -889,6 +908,7 @@ static void set_check_done(const OtaCheckResult& r, const OtaOperation& operatio
+     if (!candidate.update_available) set_changelog_locked(nullptr);
+ }
+ 
++#ifndef CONFIG_TESLA_ETH_OLIMEX_REV_O
+ [[gnu::noinline]] static std::string resolve_firmware_url(unsigned target_pr, tk::OtaChannel channel) {
+     if (target_pr > 0) {
+         char buf[96];
+@@ -904,6 +924,7 @@ static void set_check_done(const OtaCheckResult& r, const OtaOperation& operatio
+     }
+     return std::string(CONFIG_TESLA_OTA_FIRMWARE_BASE_URL "tesla-key-esp32" TESLA_OTA_IMG_SUFFIX ".bin");
+ }
++#endif
+ 
+ static const char* coordinator_error_message(tk::ota::Outcome outcome, bool upload,
+                                              bool check, const char* fallback) noexcept {
+@@ -968,11 +989,22 @@ static void ota_task_impl(OtaOperation& operation, const OtaCheckResult& pre) {
+             set_check_error("could not configure image policy", operation.channel_state); return;
+         }
+     }
++#ifdef CONFIG_TESLA_ETH_OLIMEX_REV_O
++    const auto* feed = tk::olimex::feed(operation.target_pr, operation.channel);
++    if (!feed) {
++        operation.coordinator.cancel(tk::ota::Outcome::InvalidState);
++        set_check_error("unsupported Olimex update channel or PR", operation.channel_state);
++        return;
++    }
++    const char* image_url = feed->image;
++#else
+     const std::string firmware_url = resolve_firmware_url(operation.target_pr, operation.channel);
++    const char* image_url = firmware_url.c_str();
++#endif
+     tk::ota::HttpLimits limits{kMaximumImageBytes};
+     limits.allow_eof_image = true; // SDK image verification remains mandatory at end/selection.
+     tk::ota::memory_checkpoint("image_ready", operation.job.generation, operation.job.started_ms);
+-    if (!operation.coordinator.start(firmware_url.c_str(), limits, true)) {
++    if (!operation.coordinator.start(image_url, limits, true)) {
+         const bool expired = !operation.budget.live(operation_now(nullptr));
+         operation.coordinator.cancel(expired ? tk::ota::Outcome::Deadline : tk::ota::Outcome::ProtocolError);
+         set_check_error(expired ? "update deadline reached" : "could not start download", operation.channel_state);

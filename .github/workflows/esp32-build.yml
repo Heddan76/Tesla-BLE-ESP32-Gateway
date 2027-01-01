@@ -1,0 +1,86 @@
+name: ESP32 reference and Olimex build
+
+on:
+  push:
+    paths:
+      - '.github/workflows/esp32-build.yml'
+      - 'patches/olimex-rev-o.patch'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  esp32:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [reference, olimex]
+    env:
+      UPSTREAM_SHA: 62500d3630760277e1189bfa479925e70b81193a
+      DISPLAY_VERSION: 1.6.16
+      VARIANT: ${{ matrix.variant }}
+    steps:
+      - name: Make room for the ESP-IDF image on the disposable GitHub runner
+        if: runner.environment == 'github-hosted'
+        shell: bash
+        run: |
+          df -h /
+          # This ESP32 build never uses Android. Remove only the preinstalled SDK.
+          if [[ -d /usr/local/lib/android/sdk ]]; then
+            sudo rm -rf -- /usr/local/lib/android/sdk
+          fi
+          df -h /
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch and prepare upstream
+        shell: bash
+        run: |
+          git clone https://github.com/0Bu/tesla-key-esp32.git upstream
+          git -C upstream checkout --detach "$UPSTREAM_SHA"
+          if [[ "$VARIANT" == olimex ]]; then
+            test -f patches/olimex-rev-o.patch
+            git -C upstream apply --check ../patches/olimex-rev-o.patch
+            git -C upstream apply ../patches/olimex-rev-o.patch
+            git -C upstream diff --check
+          fi
+      - name: Check shared Ethernet startup cleanup
+        if: matrix.variant == 'olimex'
+        working-directory: upstream
+        run: python3 test/test_eth_startup_cleanup.py
+      - name: Build and measure
+        working-directory: upstream
+        shell: bash
+        run: |
+          chmod +x scripts/idf-docker.sh
+          if [[ "$VARIANT" == olimex ]]; then
+            scripts/idf-docker.sh idf.py -D "PROJECT_VER=$DISPLAY_VERSION" -D 'SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.olimex-rev-o' set-target esp32 build
+            grep -Fx CONFIG_TESLA_ETH_OLIMEX_REV_O=y sdkconfig
+            grep -Fx CONFIG_ETH_USE_ESP32_EMAC=y sdkconfig
+          else
+            scripts/idf-docker.sh idf.py -D "PROJECT_VER=$DISPLAY_VERSION" set-target esp32 build
+          fi
+          {
+            git rev-parse HEAD
+            cat esp-idf-toolchain.txt
+            wc -c build/tesla-key-esp32.bin
+            sha256sum build/tesla-key-esp32.bin build/partition_table/partition-table.bin
+            scripts/idf-docker.sh idf.py size
+            cat partitions.csv
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Save unsigned Olimex bench components
+        if: matrix.variant == 'olimex'
+        uses: actions/upload-artifact@v4
+        with:
+          name: olimex-rev-o-unsigned
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            upstream/build/tesla-key-esp32.bin
+            upstream/build/bootloader/bootloader.bin
+            upstream/build/partition_table/partition-table.bin
+            upstream/build/ota_data_initial.bin
+            upstream/build/flasher_args.json
